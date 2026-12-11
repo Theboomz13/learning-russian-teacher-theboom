@@ -54,6 +54,28 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .likert{display:flex;gap:6px;flex-wrap:wrap}.likert button{min-width:44px}
 pre,.scroll{overflow-x:auto}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+/* ---- login landing ---- */
+.land{display:grid;grid-template-columns:1.15fr 1fr;gap:22px;align-items:stretch;margin:6px 0 20px}
+@media (max-width:760px){.land{grid-template-columns:1fr}}
+.hero{position:relative;overflow:hidden;border-radius:16px;background:linear-gradient(160deg,#1d3f9a 0%,#2c56c4 55%,#6f8fe6 100%);color:#fff;min-height:420px;padding:26px 24px 0;display:flex;flex-direction:column}
+.hero .greet,.hero p{position:relative}.hero svg.city{margin:18px -24px 0;width:calc(100% + 48px);max-width:none}.hero .greet{font:700 clamp(34px,6vw,54px)/1.05 "PT Serif",serif;min-height:1.1em;animation:fadeW 9s infinite}
+.hero p{margin:8px 0 0;opacity:.92;max-width:30em}
+.hero .sky{position:absolute;inset:0;pointer-events:none}
+.hero .flake{position:absolute;top:-20px;color:#fff;opacity:.8;animation:fall linear infinite}
+.hero .lt{position:absolute;font:700 28px/1 "PT Serif",serif;color:#ffffff;opacity:.18;animation:floatL 7s ease-in-out infinite}
+.hero svg.city{margin-top:auto;width:100%;height:auto;display:block}
+.hero .sun{animation:pulse 5s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;position:relative}
+.chips span{background:#ffffff22;border:1px solid #ffffff44;border-radius:99px;padding:3px 11px;font-size:13.5px}
+.lcard{display:flex;flex-direction:column;justify-content:center;margin:0}
+.pwbox{position:relative}.pwbox input{padding-right:46px}
+.pwbox button{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:transparent;border:0;padding:6px 8px;cursor:pointer;color:var(--mute);line-height:0}
+.pwbox button:hover,.pwbox button:focus-visible{color:var(--blue)}
+@keyframes fall{to{transform:translateY(480px) rotate(200deg)}}
+@keyframes floatL{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes fadeW{0%,30%{opacity:1}33%,36%{opacity:0}40%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.hero *{animation:none!important}}
 @media print{header nav,button{display:none}body{background:#fff;color:#000}}
 .dl{display:flex;gap:8px;align-items:flex-start;margin:4px 0}.dl button{padding:2px 9px;font-size:13px;line-height:1.6;flex:none}.tr{color:var(--mute,#667);font-size:14px;margin:0 0 8px 44px}
 </style>
@@ -166,17 +188,43 @@ function render(){
 }
 
 /* ---------- login ---------- */
+const EYE='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.9 17.9A10.4 10.4 0 0 1 12 19C5 19 1 12 1 12a18.5 18.5 0 0 1 5.1-5.9M9.9 5.2A9.6 9.6 0 0 1 12 5c7 0 11 7 11 7a18.6 18.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg>';
+function heroArt(){
+  const fl=Array.from({length:18},(_,i)=>`<span class="flake" style="left:${(i*53)%100}%;font-size:${10+(i*7)%12}px;animation-duration:${7+(i*5)%9}s;animation-delay:-${(i*3)%9}s">❄</span>`).join('');
+  const lt=['А','Б','Ж','Я','Ш','Ё','Д','Ю'].map((c,i)=>`<span class="lt" style="left:${8+i*11.5}%;top:${30+(i*17)%30}%;animation-delay:-${i*0.9}s">${c}</span>`).join('');
+  const birch=x=>`<g transform="translate(${x} 0)"><rect x="0" y="120" width="7" height="90" fill="#f4f6fb"/><rect x="0" y="140" width="7" height="3" fill="#2a2f3a"/><rect x="0" y="165" width="5" height="3" fill="#2a2f3a"/><rect x="2" y="188" width="5" height="3" fill="#2a2f3a"/><ellipse cx="4" cy="118" rx="22" ry="30" fill="#7fc47a" opacity=".9"/></g>`;
+  const dome=(x,w,h,c)=>`<g transform="translate(${x} 0)"><rect x="${-w/2}" y="${210-h}" width="${w}" height="${h}" fill="#e9ecf5"/><rect x="${-w/2-3}" y="${210-h-4}" width="${w+6}" height="6" fill="#d5281b"/><path d="M${-w/2-4} ${210-h-4} C ${-w/2-4} ${210-h-30}, -4 ${210-h-34}, 0 ${210-h-52} C 4 ${210-h-34}, ${w/2+4} ${210-h-30}, ${w/2+4} ${210-h-4} Z" fill="${c}"/><circle cx="0" cy="${210-h-55}" r="4" fill="#f2c84b"/><path d="M-1.5 ${210-h-58} L0 ${210-h-70} L1.5 ${210-h-58}Z" fill="#f2c84b"/><rect x="-5" y="${210-h+14}" width="10" height="16" rx="5" fill="#1d3f9a"/></g>`;
+  return [`<div class="sky" aria-hidden="true">${fl}${lt}</div>`,`<svg class="city" viewBox="0 0 400 230" role="img" aria-label="ภาพเมืองโดมสไตล์รัสเซียกับต้นเบิร์ช">
+   <circle class="sun" cx="330" cy="60" r="22" fill="#f2c84b" opacity=".9"/>
+   <path d="M0 200 Q100 170 200 190 T400 185 V230 H0Z" fill="#ffffff22"/>
+   ${birch(22)}${birch(52)}
+   ${dome(140,34,70,'#d5281b')}${dome(195,46,100,'#f2c84b')}${dome(250,34,78,'#2e9b62')}${dome(298,28,58,'#d5281b')}
+   ${birch(352)}
+   <rect x="0" y="208" width="400" height="22" fill="#f4f6fb"/>
+  </svg>`];
+}
 function viewLogin(){
   const empty=needSetup;
-  app.innerHTML=`<div class="card" style="max-width:440px;margin:30px auto">
-  <div class="head ru">Привет!</div><h1>${empty?'ตั้งค่าครั้งแรก: สร้างบัญชีครู':'เข้าสู่ระบบ'}</h1>
+  app.innerHTML=`<div class="land">
+  <section class="hero">${(H=>H[0]+`
+   <div class="greet ru" id="greet">Привет!</div>
+   <p style="position:relative">เรียนภาษารัสเซียออนไลน์ ฟัง พูด อ่าน เขียน และฝึกสะกดคำด้วยตัวเอง ตามมาตรฐาน ТРКИ</p>
+   <div class="chips"><span>A1</span><span>A2</span><span>ฟัง</span><span>พูด</span><span>อ่าน</span><span>เขียน</span></div>`+H[1])(heroArt())}
+  </section>
+  <div class="card lcard">
+  <h1>${empty?'ตั้งค่าครั้งแรก: สร้างบัญชีครู':'เข้าสู่ระบบ'}</h1>
   <form id="lf">${empty?`<label for="ln">ชื่อ-สกุลครู</label><input id="ln" required>`:''}
-  <label for="lu">ชื่อผู้ใช้</label><input id="lu" autocomplete="username" required>
-  <label for="lp">รหัสผ่าน</label><input id="lp" type="password" autocomplete="current-password" required>
+  <label for="lu">ชื่อผู้ใช้</label><input id="lu" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+  <p class="small mute" style="margin:2px 0 6px">พิมพ์ตัวพิมพ์เล็กหรือใหญ่ก็ได้</p>
+  <label for="lp">รหัสผ่าน</label><div class="pwbox"><input id="lp" type="password" autocomplete="current-password" required><button type="button" id="pwt" aria-label="แสดงรหัสผ่าน" title="แสดงรหัสผ่าน">${EYE}</button></div>
   <p><button class="pri" style="width:100%">${empty?'สร้างบัญชีและเข้าสู่ระบบ':'เข้าสู่ระบบ'}</button></p></form>
-  <p class="small mute">ศูนย์พัฒนาการเรียนการสอนภาษารัสเซีย โรงเรียนกมลาไสย</p></div>`;
+  <p class="small mute">ศูนย์พัฒนาการเรียนการสอนภาษารัสเซีย โรงเรียนกมลาไสย</p></div></div>`;
+  $('#pwt').onclick=()=>{const i=$('#lp'),b=$('#pwt'),show=i.type==='password';i.type=show?'text':'password';b.innerHTML=show?EYE_OFF:EYE;const t=show?'ซ่อนรหัสผ่าน':'แสดงรหัสผ่าน';b.title=t;b.setAttribute('aria-label',t);i.focus()};
+  const G=['Привет!','Здравствуйте!','Добро пожаловать!'];let gi=0;clearInterval(window.__gt);
+  window.__gt=setInterval(()=>{const g=$('#greet');if(!g)return clearInterval(window.__gt);gi=(gi+1)%G.length;g.textContent=G[gi]},3000);
   $('#lf').onsubmit=async e=>{e.preventDefault();
-    const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value,btn=e.target.querySelector('button');btn.disabled=true;btn.textContent='กำลังเข้าสู่ระบบ…';
+    const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value,btn=e.target.querySelector('button.pri');btn.disabled=true;btn.textContent='กำลังเข้าสู่ระบบ…';
     try{token=empty?await run('setupAdmin',$('#ln').value.trim(),u,p):await run('login',u,p);needSetup=false;try{sessionStorage.setItem('ru_tok',token)}catch{}await loadAll()}
     catch(err){btn.disabled=false;btn.textContent='เข้าสู่ระบบ';return toast(err.message)}
     go(me.role==='student'?'home':me.role==='exec'?'report':'lessons')};
