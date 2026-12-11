@@ -63,6 +63,18 @@ pre,.scroll{overflow-x:auto}
 <main id="app"><p class="mute">กำลังโหลด…</p></main>
 <div class="toast" id="toast"></div>
 <script>
+/* แสดงข้อผิดพลาดบนหน้าจอ แทนการค้างที่ "กำลังโหลด…" */
+(function(){
+  const box=m=>{const a=document.getElementById('app');if(!a||!/กำลังโหลด/.test(a.textContent))return;
+    a.innerHTML='<div class="card"><h3>เปิดระบบไม่สำเร็จ</h3><p class="small">ข้อความจากระบบ (ส่งให้ผู้ดูแลได้):</p><pre style="white-space:pre-wrap;background:#f3f4f6;padding:8px;border-radius:6px"></pre><p><button class="pri" onclick="try{sessionStorage.clear()}catch(e){}location.reload()">ออกจากระบบแล้วลองใหม่</button></p></div>';
+    a.querySelector('pre').textContent=String(m).slice(0,800)};
+  window.__bootFail=box;
+  window.addEventListener('error',e=>box((e.message||'error')+(e.lineno?' (บรรทัด '+e.lineno+')':'')));
+  window.addEventListener('unhandledrejection',e=>box(e.reason&&(e.reason.stack||e.reason.message)||e.reason));
+  setTimeout(()=>box('รอนานเกิน 40 วินาที เซิร์ฟเวอร์ไม่ตอบกลับ'),40000);
+})();
+</script>
+<script>
 {
 const $=s=>document.querySelector(s), app=$('#app');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -487,8 +499,8 @@ document.addEventListener('click',async e=>{
 /* ---------- start ---------- */
 (async()=>{
   try{if(token){await loadAll()}else{needSetup=await run('needsSetup')}}
-  catch(e){token=null;me=null;try{needSetup=await run('needsSetup')}catch{}}
-  render();
+  catch(e){console.error(e);token=null;me=null;try{sessionStorage.removeItem('ru_tok')}catch{}try{needSetup=await run('needsSetup')}catch(e2){return window.__bootFail(e2.message||e2)}}
+  try{render()}catch(e){window.__bootFail(e.stack||e.message||e)}
 })();
 }
 </script>
