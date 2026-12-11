@@ -7,7 +7,7 @@
  */
 
 const COLS = ['users', 'lessons', 'quizzes', 'attempts', 'views', 'surveys', 'settings'];
-const PASS = 60;
+const PASS = 75; // เกณฑ์ผ่าน (%) ต้องตรงกับ PASS ใน Index.html
 const SESSION_HOURS = 6;
 
 // คอลัมน์อ่านง่าย (ระบบไม่อ่านกลับ ใช้ดูและวิเคราะห์ใน Sheets/Excel/SPSS)
@@ -58,7 +58,7 @@ function readable_(c, o, ctx) {
   const m = {
     users: () => [o.username, o.name, o.role, o.school, o.room, fmt_(o.created), fmt_(o.lastLogin)],
     lessons: () => [o.level, o.order, o.title, o.published ? 'TRUE' : 'FALSE', (o.vocab || []).length, (o.bank || []).length],
-    quizzes: () => [l.title || '', o.kind, (o.items || []).length, o.maxTries, o.open ? 'TRUE' : 'FALSE', fmt_(o.created)],
+    quizzes: () => [l.title || '', o.kind, (o.items || []).length, o.maxTries || '', o.open ? 'TRUE' : 'FALSE', fmt_(o.created)],
     attempts: () => [u.username, u.name, o.school, o.room, l.title || '', l.level || '', o.kind, o.score, o.total,
       o.total ? Math.round(o.score / o.total * 100) : 0, fmt_(o.startedAt), fmt_(o.endedAt), Math.round((o.endedAt - o.startedAt) / 1000), JSON.stringify(o.answers)],
     views: () => [u.username, l.title || '', o.count, fmt_(o.firstAt), fmt_(o.lastAt)],
@@ -206,9 +206,10 @@ function submit_(me, p) {
   return withLock_(() => {
     const q = readAll_('quizzes').find(x => x.id === p.quizId);
     if (!q || !q.open) throw new Error('แบบทดสอบนี้ปิดแล้ว');
-    const n = readAll_('attempts').filter(a => a.uid === me.id && a.quizId === q.id).length;
-    const lim = q.kind === 'practice' ? 0 : (q.maxTries || 1);
-    if (lim && n >= lim) throw new Error('ทำแบบทดสอบนี้ครบจำนวนครั้งแล้ว');
+    const mine = readAll_('attempts').filter(a => a.uid === me.id && a.lessonId === q.lessonId && a.kind === q.kind);
+    // ก่อนเรียน: ทำได้ 1 ครั้ง / หลังเรียน: ทำใหม่ได้จนกว่าจะผ่านเกณฑ์ / ฝึกหัด: ไม่จำกัด
+    if (q.kind === 'pre' && mine.length) throw new Error('ทำแบบทดสอบก่อนเรียนไปแล้ว');
+    if (q.kind === 'post' && mine.some(a => a.total && a.score / a.total * 100 >= PASS)) throw new Error('ผ่านแบบทดสอบหลังเรียนบทนี้แล้ว');
     const ans = (p.answers || []).slice(0, q.items.length);
     const score = q.items.reduce((s, it, i) => s + (ans[i] === it.a ? 1 : 0), 0);
     const started = Math.min(Number(p.startedAt) || Date.now(), Date.now());
