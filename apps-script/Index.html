@@ -99,9 +99,9 @@ function mediaHtml(u){
   u=String(u||'').trim();
   if(/^tts:/i.test(u))return`<p><button class="pri" data-act="say" data-arg="${esc(u.slice(4).trim())}">▶ ฟังเสียง</button> <span class="small mute">กดฟังได้หลายครั้ง</span></p>`;
   let m=u.match(/^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/);
-  if(m)return`<div class="vid"><iframe src="https://www.youtube.com/embed/${m[1]}" title="วิดีโอ" allow="accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`;
+  if(m)return`<div class="vid"><iframe src="https:\/\/www.youtube.com/embed/${m[1]}" title="วิดีโอ" allow="accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`;
   m=u.match(/^https:\/\/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]{10,})/);
-  if(m)return`<div class="vid"><iframe src="https://drive.google.com/file/d/${m[1]}/preview" title="ไฟล์จาก Google Drive" allow="autoplay" allowfullscreen></iframe></div>`;
+  if(m)return`<div class="vid"><iframe src="https:\/\/drive.google.com/file/d/${m[1]}/preview" title="ไฟล์จาก Google Drive" allow="autoplay" allowfullscreen></iframe></div>`;
   if(/^https:\/\/\S+\.(mp3|m4a|wav|ogg)(\?\S*)?$/i.test(u))return`<audio controls preload="none" src="${esc(u)}" style="width:100%;max-width:520px"></audio>`;
   if(/^https:\/\/\S+$/.test(u))return`<p><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a></p>`;
   return'';
@@ -370,7 +370,7 @@ function viewGrade(){
   ${P.slice(0,30).map(a=>{const q=byId('quizzes',a.quizId),u=byId('users',a.uid),l=byId('lessons',a.lessonId);if(!q)return'';
     return`<div class="card" data-gid="${esc(a.id)}"><h3>${esc(u?.name||'?')} <span class="mute small">${esc(u?.school||'')} ${esc(u?.room||'')}</span></h3><p class="small mute">${esc(l?.level||'')} · ${esc(l?.title||'')} · แบบทดสอบ${KIND[a.kind]} · ส่งเมื่อ ${fdate(a.endedAt)} · ข้อเลือกตอบได้ ${a.auto??a.score} คะแนน</p>
     ${q.items.map((it,i)=>{if(!isOpen(it))return'';const x=a.answers[i];return`<div style="border-top:1px solid var(--line);padding-top:10px;margin-top:10px"><div class="skill ru">${esc(skillName(it.skill))}</div><b class="ru">${esc(it.q)}</b>
-      <div style="margin:8px 0">${it.type==='speak'?(x&&x.fileId?`<div class="vid" style="aspect-ratio:auto;height:120px"><iframe src="https://drive.google.com/file/d/${esc(x.fileId)}/preview" title="เสียงนักเรียน"></iframe></div>`:'<span class="mute">ไม่ได้ส่งไฟล์เสียง</span>'):`<div class="passage ru" style="white-space:pre-wrap">${esc(x||'(ไม่ได้ตอบ)')}</div>`}</div>
+      <div style="margin:8px 0">${it.type==='speak'?(x&&x.fileId?`<div class="vid" style="aspect-ratio:auto;height:120px"><iframe src="https:\/\/drive.google.com/file/d/${esc(x.fileId)}/preview" title="เสียงนักเรียน"></iframe></div>`:'<span class="mute">ไม่ได้ส่งไฟล์เสียง</span>'):`<div class="passage ru" style="white-space:pre-wrap">${esc(x||'(ไม่ได้ตอบ)')}</div>`}</div>
       <p class="small mute">${RUBRIC[it.type]}</p><div class="row"><div style="flex:0 1 140px"><label for="g${esc(a.id)}_${i}">คะแนน (เต็ม ${itemMax(it)})</label><input id="g${esc(a.id)}_${i}" type="number" min="0" max="${itemMax(it)}" step="0.5" data-gi="${i}"></div><div><label for="f${esc(a.id)}_${i}">ความเห็นถึงนักเรียน (ไม่บังคับ)</label><input id="f${esc(a.id)}_${i}" data-fi="${i}"></div></div></div>`}).join('')}
     <p><button class="pri" data-act="savegrade" data-arg="${esc(a.id)}">บันทึกคะแนน</button></p></div>`}).join('')}${P.length>30?'<p class="mute">แสดง 30 ชุดแรก ตรวจเสร็จแล้วชุดถัดไปจะขึ้นมา</p>':''}`;
 }
