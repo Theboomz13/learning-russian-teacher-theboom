@@ -30,6 +30,22 @@ function doGet() {
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
+/* JSON API: lets the GitHub Pages copy of Index.html call the server with fetch().
+   The browser sends text/plain so no CORS preflight is needed. */
+function doPost(e) {
+  let out;
+  try {
+    const req = JSON.parse(e.postData.contents);
+    const F = { needsSetup: needsSetup, setupAdmin: setupAdmin, login: login, api: api };
+    if (!Object.prototype.hasOwnProperty.call(F, req.fn)) throw new Error('ไม่อนุญาต');
+    out = { ok: F[req.fn].apply(null, req.args || []) };
+  } catch (err) {
+    out = { err: (err && err.message) || String(err) };
+  }
+  if (out.ok === undefined) out.ok = null;
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
 /* ---------------- sheet storage ---------------- */
 function ss_() { return SpreadsheetApp.getActive(); }
 function sheet_(c) {

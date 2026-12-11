@@ -159,7 +159,12 @@ const SURVEY_DEFAULT=['เนื้อหาบทเรียนเข้าใ
 const COLS=['users','lessons','quizzes','attempts','views','surveys','settings'];
 const S={};COLS.forEach(c=>S[c]=[]);
 let token=null;try{token=sessionStorage.getItem('ru_tok')}catch{}
-const run=(fn,...args)=>new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(e=>rej(new Error(e&&e.message||e)))[fn](...args));
+const API='https:\/\/script.google.com/macros/s/AKfycbxZ9DnJ66byihfFy2HNy9809uWVHSbKeYlFRaOe6SPoDysbDTDLb7FP9Gw5skaKrX3g4A/exec';
+const viaGAS=!!(window.google&&google.script&&google.script.run);
+const run=(fn,...args)=>viaGAS?new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(e=>rej(new Error(e&&e.message||e)))[fn](...args))
+  :fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,args:args}),redirect:'follow'})
+    .catch(()=>{throw new Error('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่')})
+    .then(r=>r.text()).then(t=>{let j;try{j=JSON.parse(t)}catch{throw new Error('เซิร์ฟเวอร์ตอบกลับไม่ถูกต้อง (ตรวจว่า Deploy เป็นเวอร์ชันใหม่แล้ว)')}if(j.err!=null)throw new Error(j.err);return j.ok});
 const api=(action,p={})=>run('api',token,action,p).catch(e=>{if(/เข้าสู่ระบบใหม่/.test(e.message)){token=null;me=null;try{sessionStorage.removeItem('ru_tok')}catch{}render()}throw e});
 let needSetup=false;
 async function loadAll(){const d=await api('boot');COLS.forEach(c=>S[c]=d[c]||[]);me=d.me}
