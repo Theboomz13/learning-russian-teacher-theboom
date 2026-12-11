@@ -18,13 +18,33 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans Thai","Noto Sans",system-ui,sans-serif;overflow-x:clip}
 .ru{font-family:"PT Serif","Noto Sans",serif}
-header{background:var(--blue);color:#fff;padding:14px max(4vw,16px);display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-bottom:5px solid var(--red)}
+header{background:var(--blue);color:#fff;padding:12px max(3vw,14px);display:flex;gap:12px;align-items:center;border-bottom:5px solid var(--red);position:sticky;top:0;z-index:5}
 header .brand{display:flex;gap:10px;align-items:center;margin-right:auto}
 header .logo{font:700 26px/1 "PT Serif",serif;background:#fff;color:var(--blue);border-radius:8px;padding:6px 9px}
 header b{font-size:17px;display:block;line-height:1.2}header small{opacity:.8;font-size:13px}
-nav{display:flex;gap:6px;flex-wrap:wrap}
-nav button{background:transparent;color:#fff;border:1px solid #ffffff55}nav button.on{background:#fff;color:var(--blue)}
-main{max-width:1100px;margin:0 auto;padding:24px max(4vw,16px) 60px}
+main{max-width:1100px;margin:0 auto;padding:24px max(4vw,16px) 40px;width:100%}
+#shell{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:calc(100vh - 120px)}
+body.out #shell{display:block}body.out #side,body.out #menuBtn{display:none}
+#side{background:var(--card);border-right:1px solid var(--line);padding:16px 12px;position:sticky;top:72px;height:calc(100vh - 72px);overflow-y:auto}
+#side .who{padding:6px 10px 14px;border-bottom:1px solid var(--line);margin-bottom:10px}#side .who b{display:block}
+nav{display:flex;flex-direction:column;gap:4px}
+nav button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:transparent;border:0;border-radius:10px;padding:9px 12px;min-height:44px;color:var(--ink)}
+nav button:hover{background:var(--blue2)}nav button.on{background:var(--blue);color:#fff}
+nav button .ic{width:22px;text-align:center;flex:none}nav hr{border:0;border-top:1px solid var(--line);margin:8px 0}
+.langs{display:flex;gap:6px;align-items:center}.langs button{min-height:0;padding:3px;border-radius:6px;background:transparent;border:2px solid transparent;line-height:0;cursor:pointer}
+.langs button.on{border-color:#fff}.langs svg{width:30px;height:20px;border-radius:3px;display:block;box-shadow:0 0 0 1px #0003}
+#menuBtn{display:none;background:transparent;color:#fff;border:1px solid #ffffff66;min-height:40px;padding:4px 12px;font-size:20px}
+#scrim{display:none}
+@media(max-width:900px){#shell{grid-template-columns:1fr}#menuBtn{display:block}
+ #side{position:fixed;left:0;top:0;bottom:0;height:100vh;width:min(82vw,300px);z-index:20;transform:translateX(-102%);transition:transform .2s;box-shadow:4px 0 20px #0003}
+ body.navopen #side{transform:none}body.navopen #scrim{display:block;position:fixed;inset:0;background:#0006;z-index:15}}
+@media(min-width:901px){body:not(.out) #shell{background:linear-gradient(to right,var(--card) 250px,transparent 250px)}}
+@media(max-width:600px){header{gap:8px;padding:10px 12px}header small{display:none}header b{font-size:15px}header .logo{font-size:20px;padding:5px 7px}.langs{gap:2px}.langs svg{width:24px;height:16px}}
+footer.credit{text-align:center;color:var(--mute);font-size:13.5px;padding:14px 16px 18px;border-top:1px solid var(--line);background:var(--card)}
+.ann{border-left:4px solid var(--blue);background:var(--blue2);border-radius:10px;padding:10px 14px;margin:12px 0}
+.list{list-style:none;padding:0;margin:0}.list li{padding:8px 0;border-bottom:1px solid var(--line)}.list li:last-child{border:0}
+.skillrow{display:grid;grid-template-columns:minmax(120px,190px) 1fr 48px;gap:10px;align-items:center;margin:8px 0}
+.wod{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.wod .ru{font-size:34px;font-weight:700;color:var(--blue)}
 h1{font-size:clamp(26px,4vw,36px);line-height:1.15;margin:0 0 6px;text-wrap:balance}h2{font-size:21px;margin:28px 0 10px}h3{font-size:17px;margin:0 0 6px}
 .mute{color:var(--mute)}.small{font-size:13.5px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin:12px 0}
@@ -55,9 +75,10 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 pre,.scroll{overflow-x:auto}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 /* ---- login landing ---- */
-.land{display:grid;grid-template-columns:1.15fr 1fr;gap:22px;align-items:stretch;margin:6px 0 20px}
-@media (max-width:760px){.land{grid-template-columns:1fr}}
-.hero{position:relative;overflow:hidden;border-radius:16px;background:linear-gradient(160deg,#1d3f9a 0%,#2c56c4 55%,#6f8fe6 100%);color:#fff;min-height:420px;padding:26px 24px calc(57.5% + 12px);display:flex;flex-direction:column}
+.land{display:grid;grid-template-columns:1fr 1fr;align-items:stretch;min-height:calc(100vh - 130px)}
+body.out main{max-width:none;padding:0}
+@media (max-width:760px){.land{grid-template-columns:1fr}.land .hero{min-height:360px}}
+.hero{position:relative;overflow:hidden;border-radius:0;background:linear-gradient(160deg,#1d3f9a 0%,#2c56c4 55%,#6f8fe6 100%);color:#fff;min-height:420px;padding:26px 24px calc(57.5% + 12px);display:flex;flex-direction:column}
 .hero .greet,.hero p{position:relative}.hero svg.city{position:absolute;left:0;bottom:0;width:100%;height:auto}.hero .greet{font:700 clamp(34px,6vw,54px)/1.05 "PT Serif",serif;min-height:1.1em;animation:fadeW 9s infinite}
 .hero p{margin:8px 0 0;opacity:.92;max-width:30em}
 .hero .sky{position:absolute;inset:0;pointer-events:none}
@@ -67,7 +88,7 @@ pre,.scroll{overflow-x:auto}
 .hero .sun{animation:pulse 5s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;position:relative}
 .chips span{background:#ffffff22;border:1px solid #ffffff44;border-radius:99px;padding:3px 11px;font-size:13.5px}
-.lcard{display:flex;flex-direction:column;justify-content:center;margin:0}
+.lcard{display:flex;flex-direction:column;justify-content:center;margin:0;border:0;border-radius:0;padding:32px max(4vw,20px)}.lcard>*{width:100%;max-width:440px;margin-left:auto;margin-right:auto}
 .pwbox{position:relative}.pwbox input{padding-right:46px}
 .pwbox button{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:transparent;border:0;padding:6px 8px;cursor:pointer;color:var(--mute);line-height:0}
 .pwbox button:hover,.pwbox button:focus-visible{color:var(--blue)}
@@ -76,16 +97,17 @@ pre,.scroll{overflow-x:auto}
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
 @keyframes fadeW{0%,30%{opacity:1}33%,36%{opacity:0}40%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.hero *{animation:none!important}}
-@media print{header nav,button{display:none}body{background:#fff;color:#000}}
+@media print{#side,header .langs,#menuBtn,button{display:none}#shell{display:block}body{background:#fff;color:#000}}
 .dl{display:flex;gap:8px;align-items:flex-start;margin:4px 0}.dl button{padding:2px 9px;font-size:13px;line-height:1.6;flex:none}.tr{color:var(--mute,#667);font-size:14px;margin:0 0 8px 44px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
-<body>
-<header><div class="brand"><span class="logo">Яз</span><div><b>ระบบเรียนภาษารัสเซียออนไลน์</b><small>ศูนย์พัฒนาการเรียนการสอนภาษารัสเซีย โรงเรียนกมลาไสย</small></div></div><nav id="nav"></nav></header>
+<body class="out">
+<header><button id="menuBtn" data-act="menu" aria-label="เมนู">☰</button><div class="brand"><span class="logo">Яз</span><div><b data-i18n="brand">ระบบเรียนภาษารัสเซียออนไลน์</b><small data-i18n="sub">ศูนย์พัฒนาการเรียนการสอนภาษารัสเซีย โรงเรียนกมลาไสย</small></div></div><div class="langs" role="group" aria-label="ภาษา / Language"><button data-lang="th" title="ไทย" aria-label="ภาษาไทย"><svg viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#a51931"/><rect y="3.33" width="30" height="13.34" fill="#f4f5f8"/><rect y="6.67" width="30" height="6.66" fill="#2d2a4a"/></svg></button><button data-lang="en" title="English" aria-label="English"><svg viewBox="0 0 60 40" aria-hidden="true"><rect width="60" height="40" fill="#012169"/><path d="M0 0L60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0L60 40M60 0L0 40" stroke="#c8102e" stroke-width="3"/><path d="M30 0V40M0 20H60" stroke="#fff" stroke-width="12"/><path d="M30 0V40M0 20H60" stroke="#c8102e" stroke-width="7"/></svg></button><button data-lang="ru" title="Русский" aria-label="Русский"><svg viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#fff"/><rect y="6.67" width="30" height="6.67" fill="#0039a6"/><rect y="13.33" width="30" height="6.67" fill="#d52b1e"/></svg></button></div></header>
 <div id="artbank" hidden><span id="art-eye"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span id="art-eyeoff"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.9 17.9A10.4 10.4 0 0 1 12 19C5 19 1 12 1 12a18.5 18.5 0 0 1 5.1-5.9M9.9 5.2A9.6 9.6 0 0 1 12 5c7 0 11 7 11 7a18.6 18.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg></span><div id="art-sky"><div class="sky" aria-hidden="true"><span class="flake" style="left:0%;font-size:10px;animation-duration:7s;animation-delay:-0s">❄</span><span class="flake" style="left:53%;font-size:17px;animation-duration:12s;animation-delay:-3s">❄</span><span class="flake" style="left:6%;font-size:12px;animation-duration:8s;animation-delay:-6s">❄</span><span class="flake" style="left:59%;font-size:19px;animation-duration:13s;animation-delay:-0s">❄</span><span class="flake" style="left:12%;font-size:14px;animation-duration:9s;animation-delay:-3s">❄</span><span class="flake" style="left:65%;font-size:21px;animation-duration:14s;animation-delay:-6s">❄</span><span class="flake" style="left:18%;font-size:16px;animation-duration:10s;animation-delay:-0s">❄</span><span class="flake" style="left:71%;font-size:11px;animation-duration:15s;animation-delay:-3s">❄</span><span class="flake" style="left:24%;font-size:18px;animation-duration:11s;animation-delay:-6s">❄</span><span class="flake" style="left:77%;font-size:13px;animation-duration:7s;animation-delay:-0s">❄</span><span class="flake" style="left:30%;font-size:20px;animation-duration:12s;animation-delay:-3s">❄</span><span class="flake" style="left:83%;font-size:15px;animation-duration:8s;animation-delay:-6s">❄</span><span class="flake" style="left:36%;font-size:10px;animation-duration:13s;animation-delay:-0s">❄</span><span class="flake" style="left:89%;font-size:17px;animation-duration:9s;animation-delay:-3s">❄</span><span class="flake" style="left:42%;font-size:12px;animation-duration:14s;animation-delay:-6s">❄</span><span class="flake" style="left:95%;font-size:19px;animation-duration:10s;animation-delay:-0s">❄</span><span class="flake" style="left:48%;font-size:14px;animation-duration:15s;animation-delay:-3s">❄</span><span class="flake" style="left:1%;font-size:21px;animation-duration:11s;animation-delay:-6s">❄</span><span class="lt" style="left:8%;top:30%;animation-delay:-0s">А</span><span class="lt" style="left:19.5%;top:47%;animation-delay:-0.9s">Б</span><span class="lt" style="left:31%;top:34%;animation-delay:-1.8s">Ж</span><span class="lt" style="left:42.5%;top:51%;animation-delay:-2.7s">Я</span><span class="lt" style="left:54%;top:38%;animation-delay:-3.6s">Ш</span><span class="lt" style="left:65.5%;top:55%;animation-delay:-4.5s">Ё</span><span class="lt" style="left:77%;top:42%;animation-delay:-5.4s">Д</span><span class="lt" style="left:88.5%;top:59%;animation-delay:-6.3s">Ю</span></div></div><div id="art-city"><svg class="city" viewBox="0 0 400 230" role="img" aria-label="ภาพเมืองโดมสไตล์รัสเซียกับต้นเบิร์ช"><circle class="sun" cx="330" cy="60" r="22" fill="#f2c84b" opacity=".9"/><path d="M0 200 Q100 170 200 190 T400 185 V230 H0Z" fill="#ffffff22"/><g transform="translate(22 0)"><rect x="0" y="120" width="7" height="90" fill="#f4f6fb"/><rect x="0" y="140" width="7" height="3" fill="#2a2f3a"/><rect x="0" y="165" width="5" height="3" fill="#2a2f3a"/><rect x="2" y="188" width="5" height="3" fill="#2a2f3a"/><ellipse cx="4" cy="118" rx="22" ry="30" fill="#7fc47a" opacity=".9"/></g><g transform="translate(52 0)"><rect x="0" y="120" width="7" height="90" fill="#f4f6fb"/><rect x="0" y="140" width="7" height="3" fill="#2a2f3a"/><rect x="0" y="165" width="5" height="3" fill="#2a2f3a"/><rect x="2" y="188" width="5" height="3" fill="#2a2f3a"/><ellipse cx="4" cy="118" rx="22" ry="30" fill="#7fc47a" opacity=".9"/></g><g transform="translate(140 0)"><rect x="-17" y="140" width="34" height="70" fill="#e9ecf5"/><rect x="-20" y="136" width="40" height="6" fill="#d5281b"/><path d="M-21 136 C -21 110, -4 106, 0 88 C 4 106, 21 110, 21 136 Z" fill="#d5281b"/><circle cx="0" cy="85" r="4" fill="#f2c84b"/><path d="M-1.5 82 L0 70 L1.5 82Z" fill="#f2c84b"/><rect x="-5" y="154" width="10" height="16" rx="5" fill="#1d3f9a"/></g><g transform="translate(195 0)"><rect x="-23" y="110" width="46" height="100" fill="#e9ecf5"/><rect x="-26" y="106" width="52" height="6" fill="#d5281b"/><path d="M-27 106 C -27 80, -4 76, 0 58 C 4 76, 27 80, 27 106 Z" fill="#f2c84b"/><circle cx="0" cy="55" r="4" fill="#f2c84b"/><path d="M-1.5 52 L0 40 L1.5 52Z" fill="#f2c84b"/><rect x="-5" y="124" width="10" height="16" rx="5" fill="#1d3f9a"/></g><g transform="translate(250 0)"><rect x="-17" y="132" width="34" height="78" fill="#e9ecf5"/><rect x="-20" y="128" width="40" height="6" fill="#d5281b"/><path d="M-21 128 C -21 102, -4 98, 0 80 C 4 98, 21 102, 21 128 Z" fill="#2e9b62"/><circle cx="0" cy="77" r="4" fill="#f2c84b"/><path d="M-1.5 74 L0 62 L1.5 74Z" fill="#f2c84b"/><rect x="-5" y="146" width="10" height="16" rx="5" fill="#1d3f9a"/></g><g transform="translate(298 0)"><rect x="-14" y="152" width="28" height="58" fill="#e9ecf5"/><rect x="-17" y="148" width="34" height="6" fill="#d5281b"/><path d="M-18 148 C -18 122, -4 118, 0 100 C 4 118, 18 122, 18 148 Z" fill="#d5281b"/><circle cx="0" cy="97" r="4" fill="#f2c84b"/><path d="M-1.5 94 L0 82 L1.5 94Z" fill="#f2c84b"/><rect x="-5" y="166" width="10" height="16" rx="5" fill="#1d3f9a"/></g><g transform="translate(352 0)"><rect x="0" y="120" width="7" height="90" fill="#f4f6fb"/><rect x="0" y="140" width="7" height="3" fill="#2a2f3a"/><rect x="0" y="165" width="5" height="3" fill="#2a2f3a"/><rect x="2" y="188" width="5" height="3" fill="#2a2f3a"/><ellipse cx="4" cy="118" rx="22" ry="30" fill="#7fc47a" opacity=".9"/></g><rect x="0" y="208" width="400" height="22" fill="#f4f6fb"/></svg></div></div>
 
-<main id="app"><p class="mute">กำลังโหลด…</p></main>
+<div id="shell"><aside id="side" aria-label="เมนู"><div class="who" id="who"></div><nav id="nav"></nav></aside><div id="scrim" data-act="menu"></div><main id="app"><p class="mute">กำลังโหลด…</p></main></div>
+<footer class="credit">พัฒนาออกแบบระบบโดย นายกัมพล วรรณลักษณ์ ประยูรรัตนวงศ์</footer>
 <div class="toast" id="toast"></div>
 <script>
 /* แสดงข้อผิดพลาดบนหน้าจอ แทนการค้างที่ "กำลังโหลด…" */
@@ -158,14 +180,25 @@ const SURVEY_DEFAULT=['เนื้อหาบทเรียนเข้าใ
 /* ---------- data layer: Google Apps Script ---------- */
 const COLS=['users','lessons','quizzes','attempts','views','surveys','settings'];
 const S={};COLS.forEach(c=>S[c]=[]);
-let token=null;try{token=sessionStorage.getItem('ru_tok')}catch{}
+const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}},del:k=>{try{localStorage.removeItem(k)}catch{}}};
+let token=store.get('ru_tok');
 const API='https:\/\/script.google.com/macros/s/AKfycbxZ9DnJ66byihfFy2HNy9809uWVHSbKeYlFRaOe6SPoDysbDTDLb7FP9Gw5skaKrX3g4A/exec';
 const viaGAS=!!(window.google&&google.script&&google.script.run);
 const run=(fn,...args)=>viaGAS?new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(e=>rej(new Error(e&&e.message||e)))[fn](...args))
   :fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,args:args}),redirect:'follow'})
     .catch(()=>{throw new Error('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่')})
     .then(r=>r.text()).then(t=>{let j;try{j=JSON.parse(t)}catch{throw new Error('เซิร์ฟเวอร์ตอบกลับไม่ถูกต้อง (ตรวจว่า Deploy เป็นเวอร์ชันใหม่แล้ว)')}if(j.err!=null)throw new Error(j.err);return j.ok});
-const api=(action,p={})=>run('api',token,action,p).catch(e=>{if(/เข้าสู่ระบบใหม่/.test(e.message)){token=null;me=null;try{sessionStorage.removeItem('ru_tok')}catch{}render()}throw e});
+const api=(action,p={})=>run('api',token,action,p).catch(e=>{if(/เข้าสู่ระบบใหม่/.test(e.message)){token=null;me=null;store.del('ru_tok');render()}throw e});
+
+/* ---------- ภาษาเมนู (ไทย / English / Русский) ---------- */
+const I18N={
+ th:{brand:'ระบบเรียนภาษารัสเซียออนไลน์',sub:'ศูนย์พัฒนาการเรียนการสอนภาษารัสเซีย โรงเรียนกมลาไสย',home:'หน้าแรก',lessons:'บทเรียน',tests:'แบบทดสอบ',myscore:'คะแนนของฉัน',grade:'ตรวจงาน',users:'ผู้ใช้',report:'รายงาน',settings:'ตั้งค่า',logout:'ออกจากระบบ',login:'เข้าสู่ระบบ',setup:'ตั้งค่าครั้งแรก: สร้างบัญชีครู',tname:'ชื่อ-สกุลครู',username:'ชื่อผู้ใช้',password:'รหัสผ่าน',create:'สร้างบัญชีและเข้าสู่ระบบ',signing:'กำลังเข้าสู่ระบบ…',tagline:'เรียนภาษารัสเซียออนไลน์ ฟัง พูด อ่าน เขียน และฝึกสะกดคำด้วยตัวเอง ตามมาตรฐาน ТРКИ',listen:'ฟัง',speak:'พูด',read:'อ่าน',write:'เขียน',show:'แสดงรหัสผ่าน',hide:'ซ่อนรหัสผ่าน'},
+ en:{brand:'Russian Online Learning',sub:'Russian Language Teaching Development Centre, Kamalasai School',home:'Home',lessons:'Lessons',tests:'Tests',myscore:'My scores',grade:'Grading',users:'Users',report:'Reports',settings:'Settings',logout:'Log out',login:'Log in',setup:'First-time setup: create the teacher account',tname:'Teacher full name',username:'Username',password:'Password',create:'Create account and log in',signing:'Logging in…',tagline:'Learn Russian online: listening, speaking, reading, writing and spelling practice, aligned with the ТРКИ standard',listen:'Listening',speak:'Speaking',read:'Reading',write:'Writing',show:'Show password',hide:'Hide password'},
+ ru:{brand:'Русский язык онлайн',sub:'Центр развития преподавания русского языка, школа Камаласай',home:'Главная',lessons:'Уроки',tests:'Тесты',myscore:'Мои оценки',grade:'Проверка работ',users:'Пользователи',report:'Отчёты',settings:'Настройки',logout:'Выйти',login:'Вход',setup:'Первый запуск: создайте аккаунт учителя',tname:'ФИО учителя',username:'Логин',password:'Пароль',create:'Создать и войти',signing:'Вход…',tagline:'Изучайте русский язык онлайн: аудирование, говорение, чтение, письмо и орфография по стандарту ТРКИ',listen:'Аудирование',speak:'Говорение',read:'Чтение',write:'Письмо',show:'Показать пароль',hide:'Скрыть пароль'}
+};
+let lang=store.get('ru_lang')||'th';if(!I18N[lang])lang='th';
+const t=k=>(I18N[lang]&&I18N[lang][k])||I18N.th[k]||k;
+function applyLang(){document.documentElement.lang=lang;document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n));document.querySelectorAll('.langs [data-lang]').forEach(b=>{b.classList.toggle('on',b.dataset.lang===lang);b.setAttribute('aria-pressed',b.dataset.lang===lang)})}
 let needSetup=false;
 async function loadAll(){const d=await api('boot');COLS.forEach(c=>S[c]=d[c]||[]);me=d.me}
 const upsert=(c,o)=>{const i=S[c].findIndex(x=>x.id===o.id);i<0?S[c].push(o):S[c][i]=o;return o};
@@ -177,21 +210,24 @@ let me=null, view='home', arg=null, quizRun=null;
 const go=(v,a=null)=>{view=v;arg=a;render();scrollTo(0,0)};
 const levels=()=>(S.settings.find(s=>s.id==='levels')?.items)||['A1','A2'];
 function navFor(r){
-  const T=levels().map(lv=>['tests','แบบทดสอบ '+lv,lv]);
-  if(r==='student')return[['home','หน้าแรก'],['lessons','บทเรียน'],...T,['myscore','คะแนนของฉัน']];
-  if(r==='exec')return[['report','รายงาน']];
+  const T=levels().map(lv=>['tests',t('tests')+' '+lv,lv,'📝']);
+  const H=['home',t('home'),null,'🏠'];
+  if(r==='student')return[H,['lessons',t('lessons'),null,'📖'],...T,['myscore',t('myscore'),null,'⭐']];
+  if(r==='exec')return[H,['report',t('report'),null,'📊']];
   const g=S.attempts.filter(a=>a.pending).length;
-  return[['lessons','บทเรียน'],...T,['grade','ตรวจงาน'+(g?` (${g})`:'')],['users','ผู้ใช้'],['report','รายงาน'],['settings','ตั้งค่า']];
+  return[H,['lessons',t('lessons'),null,'📖'],...T,['grade',t('grade')+(g?' ('+g+')':''),null,'✅'],['users',t('users'),null,'👥'],['report',t('report'),null,'📊'],['settings',t('settings'),null,'⚙️']];
 }
 function renderNav(){
-  if(!me){$('#nav').innerHTML='';return}
-  $('#nav').innerHTML=navFor(me.role).map(([v,t,a])=>`<button data-go="${v}"${a?` data-arg="${esc(a)}"`:''} class="${view===v&&(!a||arg===a)?'on':''}">${esc(t)}</button>`).join('')+`<button data-act="logout">ออก (${esc(me.name)})</button>`;
+  applyLang();document.body.classList.toggle('out',!me);document.body.classList.remove('navopen');
+  if(!me){$('#nav').innerHTML='';$('#who').innerHTML='';return}
+  $('#who').innerHTML=`<b>${esc(me.name)}</b><span class="small mute">${esc(ROLE[me.role]||me.role)}${me.school?' · '+esc(me.school):''}</span>`;
+  $('#nav').innerHTML=navFor(me.role).map(([v,label,a,ic])=>`<button data-go="${v}"${a?` data-arg="${esc(a)}"`:''} class="${view===v&&(!a||arg===a)?'on':''}"${view===v&&(!a||arg===a)?' aria-current="page"':''}><span class="ic" aria-hidden="true">${ic}</span><span>${esc(label)}</span></button>`).join('')+`<hr><button data-act="logout"><span class="ic" aria-hidden="true">🚪</span><span>${esc(t('logout'))}</span></button>`;
 }
 function render(){
-  renderNav();
+  _la=null;renderNav();
   if(!me)return viewLogin();
-  const V={home:viewStudentHome,lessons:me.role==='student'?viewStudentLessons:viewLessons,lesson:viewLesson,edit:viewEditLesson,quizzes:viewQuizzes,tests:me.role==='student'?viewStudentTests:viewQuizzes,grade:viewGrade,take:viewTake,result:viewResult,myscore:viewMyScore,users:viewUsers,report:viewReport,settings:viewSettings};
-  (V[view]||(me.role==='student'?viewStudentHome:me.role==='exec'?viewReport:viewLessons))();
+  const V={home:viewHome,lessons:me.role==='student'?viewStudentLessons:viewLessons,lesson:viewLesson,edit:viewEditLesson,quizzes:viewQuizzes,tests:me.role==='student'?viewStudentTests:viewQuizzes,grade:viewGrade,take:viewTake,result:viewResult,myscore:viewMyScore,users:viewUsers,report:viewReport,settings:viewSettings};
+  (V[view]||viewHome)();
 }
 
 /* ---------- login ---------- */
@@ -201,25 +237,24 @@ function viewLogin(){
   app.innerHTML=`<div class="land">
   <section class="hero">${art('sky')}
    <div class="greet ru" id="greet">Привет!</div>
-   <p style="position:relative">เรียนภาษารัสเซียออนไลน์ ฟัง พูด อ่าน เขียน และฝึกสะกดคำด้วยตัวเอง ตามมาตรฐาน ТРКИ</p>
-   <div class="chips"><span>A1</span><span>A2</span><span>ฟัง</span><span>พูด</span><span>อ่าน</span><span>เขียน</span></div>${art('city')}
+   <p style="position:relative">${esc(t('tagline'))}</p>
+   <div class="chips"><span>A1</span><span>A2</span><span>${esc(t('listen'))}</span><span>${esc(t('speak'))}</span><span>${esc(t('read'))}</span><span>${esc(t('write'))}</span></div>${art('city')}
   </section>
   <div class="card lcard">
-  <h1>${empty?'ตั้งค่าครั้งแรก: สร้างบัญชีครู':'เข้าสู่ระบบ'}</h1>
-  <form id="lf">${empty?`<label for="ln">ชื่อ-สกุลครู</label><input id="ln" required>`:''}
-  <label for="lu">ชื่อผู้ใช้</label><input id="lu" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
-  <p class="small mute" style="margin:2px 0 6px">พิมพ์ตัวพิมพ์เล็กหรือใหญ่ก็ได้</p>
-  <label for="lp">รหัสผ่าน</label><div class="pwbox"><input id="lp" type="password" autocomplete="current-password" required><button type="button" id="pwt" aria-label="แสดงรหัสผ่าน" title="แสดงรหัสผ่าน">${art('eye')}</button></div>
-  <p><button class="pri" style="width:100%">${empty?'สร้างบัญชีและเข้าสู่ระบบ':'เข้าสู่ระบบ'}</button></p></form>
+  <h1>${esc(empty?t('setup'):t('login'))}</h1>
+  <form id="lf">${empty?`<label for="ln">${esc(t('tname'))}</label><input id="ln" required>`:''}
+  <label for="lu">${esc(t('username'))}</label><input id="lu" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+  <label for="lp">${esc(t('password'))}</label><div class="pwbox"><input id="lp" type="password" autocomplete="current-password" required><button type="button" id="pwt" aria-label="${esc(t('show'))}" title="${esc(t('show'))}">${art('eye')}</button></div>
+  <p><button class="pri" style="width:100%">${esc(empty?t('create'):t('login'))}</button></p></form>
   <p class="small mute">ศูนย์พัฒนาการเรียนการสอนภาษารัสเซีย โรงเรียนกมลาไสย</p></div></div>`;
-  $('#pwt').onclick=()=>{const i=$('#lp'),b=$('#pwt'),show=i.type==='password';i.type=show?'text':'password';b.innerHTML=art(show?'eyeoff':'eye');const t=show?'ซ่อนรหัสผ่าน':'แสดงรหัสผ่าน';b.title=t;b.setAttribute('aria-label',t);i.focus()};
+  $('#pwt').onclick=()=>{const i=$('#lp'),b=$('#pwt'),show=i.type==='password';i.type=show?'text':'password';b.innerHTML=art(show?'eyeoff':'eye');const lb=show?t('hide'):t('show');b.title=lb;b.setAttribute('aria-label',lb);i.focus()};
   const G=['Привет!','Здравствуйте!','Добро пожаловать!'];let gi=0;clearInterval(window.__gt);
   window.__gt=setInterval(()=>{const g=$('#greet');if(!g)return clearInterval(window.__gt);gi=(gi+1)%G.length;g.textContent=G[gi]},3000);
   $('#lf').onsubmit=async e=>{e.preventDefault();
-    const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value,btn=e.target.querySelector('button.pri');btn.disabled=true;btn.textContent='กำลังเข้าสู่ระบบ…';
-    try{token=empty?await run('setupAdmin',$('#ln').value.trim(),u,p):await run('login',u,p);needSetup=false;try{sessionStorage.setItem('ru_tok',token)}catch{}await loadAll()}
-    catch(err){btn.disabled=false;btn.textContent='เข้าสู่ระบบ';return toast(err.message)}
-    go(me.role==='student'?'home':me.role==='exec'?'report':'lessons')};
+    const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value,btn=e.target.querySelector('button.pri');btn.disabled=true;btn.textContent=t('signing');
+    try{token=empty?await run('setupAdmin',$('#ln').value.trim(),u,p):await run('login',u,p);needSetup=false;store.set('ru_tok',token);await loadAll()}
+    catch(err){btn.disabled=false;btn.textContent=t('login');return toast(err.message)}
+    go('home')};
 }
 
 /* ---------- helpers on data ---------- */
@@ -234,15 +269,94 @@ const openQuiz=(lid,kind)=>S.quizzes.filter(q=>q.lessonId===lid&&q.kind===kind&&
 const surveyItems=()=>(S.settings.find(s=>s.id==='survey')?.items)||SURVEY_DEFAULT;
 
 /* ---------- student ---------- */
+/* ---------- หน้าแรกตามบทบาท ---------- */
+const DAY=864e5;
+const annFor=()=>[S.settings.find(x=>x.id==='ann_all'),S.settings.find(x=>x.id==='ann_'+(me.school||''))].filter(x=>x&&x.text);
+const annHtml=()=>annFor().map(x=>`<div class="ann"><b>📢 ประกาศ</b> <span class="small mute">${esc(x.by||'')} · ${fdate(x.at)}</span><div style="white-space:pre-wrap;margin-top:4px">${linkify(x.text)}</div></div>`).join('');
+const greetWord=()=>{const h=new Date().getHours();return h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер'};
+function wordOfDay(){
+  const V=lessonsSorted().filter(l=>l.published&&l.order<100).flatMap(l=>(l.vocab||[]).map(v=>({...v,lv:l.level,lt:l.title})));
+  if(!V.length)return'';const w=V[Math.floor(Date.now()/DAY)%V.length];
+  return`<div class="card"><h3>คำศัพท์ประจำวัน</h3><div class="wod"><span class="ru">${esc(w.ru)}</span><button class="pri" data-act="say" data-arg="${esc(w.ru)}">▶ ฟัง</button><span>${esc(w.th)}</span></div><p class="small mute">${esc(w.lv)} · ${esc(w.lt)} · ลองพิมพ์คำนี้เป็นอักษรรัสเซียในใจ แล้วกดฟังเสียงซ้ำ</p></div>`;
+}
+function skillBars(uids){
+  const sum={};S.attempts.filter(x=>uids.has(x.uid)&&!x.pending).forEach(x=>{const r=skillScores(x);for(const k in r){sum[k]=sum[k]||[0,0];sum[k][0]+=r[k][0];sum[k][1]+=r[k][1]}});
+  const rows=SKILLS.filter(([k])=>sum[k]).map(([k,ru,th])=>{const v=pct(sum[k][0],sum[k][1]);return`<div class="skillrow"><span><span class="ru">${ru}</span><br><span class="small mute">${th}</span></span><div class="bar"><i style="width:${v}%;${v<PASS?'background:var(--red)':''}"></i></div><b class="n">${v}%</b></div>`}).join('');
+  return rows||'<p class="small mute">ยังไม่มีคะแนน ทำแบบทดสอบแล้วผลรายทักษะจะขึ้นที่นี่</p>';
+}
+let _la=null;
+function lastActive(u){
+  if(!_la){_la=new Map();const up=(id,v)=>{if(v&&(_la.get(id)||0)<v)_la.set(id,v)};S.attempts.forEach(x=>up(x.uid,x.endedAt));S.views.forEach(x=>up(x.uid,x.lastAt))}
+  return Math.max(u.lastLogin||0,_la.get(u.id)||0)}
+function atRisk(st,L){
+  const out=[];const now=Date.now();
+  st.forEach(u=>{const why=[];const la=lastActive(u);
+    if(!la)why.push('ยังไม่เคยเข้าใช้');else if(now-la>14*DAY)why.push('ไม่ได้เข้าใช้ '+Math.floor((now-la)/DAY)+' วัน');
+    L.forEach(l=>{const T=tries(u.id,l.id,'post').filter(x=>!x.pending);const b=best(u.id,l.id,'post');if(T.length>=2&&b<PASS)why.push(`${l.title}: หลังเรียน ${T.length} ครั้ง ยังไม่ผ่าน (สูงสุด ${b}%)`)});
+    if(why.length)out.push({u,why})});
+  return out;
+}
+function viewHome(){
+  if(me.role==='student')return viewStudentHome();
+  if(me.role==='exec')return viewExecHome();
+  return viewStaffHome();
+}
 function viewStudentHome(){
-  const L=lessonsSorted().filter(l=>l.published);const d=L.filter(l=>done(me.id,l.id)).length;
+  const L=lessonsSorted().filter(l=>l.published&&l.order<100);const d=L.filter(l=>done(me.id,l.id)).length;
   const nxt=L.find(l=>!done(me.id,l.id));
-  app.innerHTML=`<div class="head ru">Здравствуйте!</div><h1>สวัสดี ${esc(me.name)}</h1>
-  <p class="mute">${esc(me.school)} ${me.room?'· ห้อง '+esc(me.room):''}</p>
+  const mine=myAttempts();const pend=mine.filter(x=>x.pending).length;
+  const fb=mine.filter(x=>!x.pending&&x.gradedAt&&(x.feedback||[]).some(Boolean)).sort((x,y)=>y.gradedAt-x.gradedAt).slice(0,3);
+  let step='';
+  if(nxt){const preQ=openQuiz(nxt.id,'pre')&&first(me.id,nxt.id,'pre')==null&&!tries(me.id,nxt.id,'pre').length;
+    step=`<div class="card"><span class="pill">${esc(nxt.level)} · บทที่ ${esc(nxt.order)}</span><h2 style="margin-top:8px">ขั้นต่อไป: ${esc(nxt.title)}</h2>
+    <p class="mute">${preQ?'เริ่มจากแบบทดสอบก่อนเรียน เพื่อดูว่าตอนนี้รู้อะไรแล้วบ้าง จากนั้นอ่านบทเรียน':viewed(me.id,nxt.id)?'อ่านทบทวนแล้วทำแบบทดสอบหลังเรียนให้ได้ '+PASS+'% ขึ้นไป':'เปิดบทเรียน ฟังบทสนทนา และฝึกสะกดคำ'}</p>
+    <p class="row">${preQ?quizBtn(nxt,'pre'):''}<button class="pri" data-go="lesson" data-arg="${esc(nxt.id)}">เปิดบทเรียน</button>${viewed(me.id,nxt.id)?quizBtn(nxt,'post'):''}</p></div>`}
+  else if(L.length)step='<div class="card"><h2>🎉 เรียนครบทุกบทแล้ว เก่งมาก!</h2><p class="mute">ทบทวนบทเรียนหรือฝึกหัดเพิ่มได้ตลอด</p></div>';
+  app.innerHTML=`<div class="head ru">${greetWord()}!</div><h1>สวัสดี ${esc(me.name)}</h1>
+  <p class="mute">${esc(me.school)} ${me.room?'· ห้อง '+esc(me.room):''}</p>${annHtml()}
   <div class="tiles"><div class="tile"><div class="v">${d}/${L.length}</div>บทที่ผ่านแล้ว</div>
   <div class="tile"><div class="v">${pct(d,L.length)}%</div>ความก้าวหน้า<div class="bar"><i style="width:${pct(d,L.length)}%"></i></div></div>
-  <div class="tile"><div class="v">${myAttempts().length}</div>ครั้งที่ทำแบบทดสอบ</div></div>
-  ${nxt?`<div class="card"><span class="pill">${esc(nxt.level)}</span><h2 style="margin-top:8px">เรียนต่อ: ${esc(nxt.title)}</h2><p><button class="pri" data-go="lesson" data-arg="${esc(nxt.id)}">เปิดบทเรียน</button></p></div>`:L.length?'<div class="card"><h2>เรียนครบทุกบทแล้ว เก่งมาก!</h2></div>':''}`;
+  <div class="tile"><div class="v">${mine.length}</div>ครั้งที่ทำแบบทดสอบ</div>
+  ${pend?`<div class="tile"><div class="v">${pend}</div>งานรอครูตรวจ</div>`:''}</div>
+  ${step}
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))">
+  <div class="card"><h3>ทักษะของฉันตามมาตรฐาน ТРКИ</h3>${skillBars(new Set([me.id]))}<p class="small mute">แถบสีแดง = ต่ำกว่า ${PASS}% ควรฝึกเพิ่ม</p></div>
+  ${wordOfDay()}</div>
+  ${fb.length?`<h2>ความเห็นจากครู</h2><div class="card"><ul class="list">${fb.map(x=>{const l=byId('lessons',x.lessonId);return`<li><b>${esc(l?.title||'')}</b> · แบบทดสอบ${KIND[x.kind]} · ได้ ${x.score}/${x.total}<br>${(x.feedback||[]).filter(Boolean).map(f=>'💬 '+esc(f)).join('<br>')} <button data-go="result" data-arg="${esc(x.id)}">ดูผล</button></li>`}).join('')}</ul></div>`:''}`;
+}
+function viewStaffHome(){
+  const st=S.users.filter(u=>u.role==='student');const ids=new Set(st.map(u=>u.id));const L=lessonsSorted().filter(l=>l.published&&l.order<100);
+  const wk=Date.now()-7*DAY,active=st.filter(u=>lastActive(u)>wk).length;
+  const doneN=st.reduce((n,u)=>n+L.filter(l=>done(u.id,l.id)).length,0);
+  const pend=S.attempts.filter(x=>x.pending&&ids.has(x.uid)).length;
+  const risk=atRisk(st,L);
+  const recent=S.attempts.filter(x=>ids.has(x.uid)).sort((x,y)=>y.endedAt-x.endedAt).slice(0,6);
+  const rooms=[...new Set(st.map(u=>(me.role==='admin'?u.school+' · ':'')+(u.room||'-')))].sort();
+  const roomRows=rooms.map(r=>{const us=st.filter(u=>(me.role==='admin'?u.school+' · ':'')+(u.room||'-')===r);const d=us.reduce((n,u)=>n+L.filter(l=>done(u.id,l.id)).length,0);return`<tr><td>${esc(r)}</td><td class="n">${us.length}</td><td><div class="bar"><i style="width:${pct(d,us.length*L.length)}%"></i></div><span class="small">${pct(d,us.length*L.length)}%</span></td><td class="n">${us.filter(u=>lastActive(u)>wk).length}</td></tr>`}).join('');
+  const adm=me.role==='admin'?(()=>{const by=r=>S.users.filter(u=>u.role===r).length;const pub=S.lessons.filter(l=>l.published).length;const oq=S.quizzes.filter(q=>q.open).length;const sch=new Set(st.map(u=>u.school).filter(Boolean)).size;
+    return`<h2>สถานะระบบ</h2><div class="tiles"><div class="tile"><div class="v">${by('student')}</div>นักเรียน</div><div class="tile"><div class="v">${by('teacher')+by('admin')}</div>ครู/แอดมิน</div><div class="tile"><div class="v">${by('exec')}</div>ผู้บริหาร</div><div class="tile"><div class="v">${sch}</div>โรงเรียน</div><div class="tile"><div class="v">${pub}/${S.lessons.length}</div>บทเรียนที่เผยแพร่</div><div class="tile"><div class="v">${oq}</div>แบบทดสอบที่เปิดอยู่</div></div>`})():'';
+  app.innerHTML=`<div class="head ru">${greetWord()}!</div><h1>สวัสดี ${esc(me.name)}</h1><p class="mute">${esc(ROLE[me.role])}${me.school?' · '+esc(me.school):''} · ข้อมูล ณ ${fdate(Date.now())}</p>${annHtml()}
+  <div class="tiles"><div class="tile"><div class="v">${st.length}</div>นักเรียน${me.role==='teacher'?'ในโรงเรียน':''}</div><div class="tile"><div class="v">${active}</div>ใช้งานใน 7 วัน</div>
+  <div class="tile"><div class="v">${pct(doneN,st.length*L.length)}%</div>ความก้าวหน้าเฉลี่ย</div>
+  <div class="tile"><div class="v">${pend}</div>งานรอตรวจ ${pend?'<br><button class="pri" data-go="grade" style="margin-top:6px">ตรวจงาน</button>':''}</div>
+  <div class="tile"><div class="v" style="${risk.length?'color:var(--red)':''}">${risk.length}</div>นักเรียนที่ควรติดตาม</div></div>
+  ${adm}
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))">
+  <div class="card"><h3>นักเรียนที่ควรติดตาม</h3><p class="small mute">ไม่ได้เข้าใช้เกิน 14 วัน หรือทำแบบทดสอบหลังเรียนตั้งแต่ 2 ครั้งแล้วยังไม่ผ่าน</p>${risk.length?`<ul class="list">${risk.slice(0,10).map(r=>`<li><b>${esc(r.u.name)}</b> <span class="small mute">${esc(r.u.school)} ${esc(r.u.room)}</span><br><span class="small">${r.why.slice(0,2).map(esc).join(' · ')}</span></li>`).join('')}</ul>${risk.length>10?`<p class="small mute">และอีก ${risk.length-10} คน ดูทั้งหมดในเมนูรายงาน</p>`:''}`:'<p>ไม่มีนักเรียนที่ต้องติดตามตอนนี้ 👍</p>'}</div>
+  <div class="card"><h3>ส่งงานล่าสุด</h3>${recent.length?`<ul class="list">${recent.map(x=>{const u=byId('users',x.uid),l=byId('lessons',x.lessonId);return`<li><b>${esc(u?.name||'')}</b> · ${esc(l?.title||'')} · ${KIND[x.kind]} · ${x.pending?'<span class="pill">รอตรวจ</span>':pct(x.score,x.total)+'%'}<br><span class="small mute">${fdate(x.endedAt)}</span></li>`}).join('')}</ul>`:'<p class="mute">ยังไม่มีการส่งงาน</p>'}</div></div>
+  ${roomRows?`<h2>ความก้าวหน้ารายห้อง</h2><div class="card scroll"><table class="stack"><thead><tr><th>ห้อง</th><th class="n">นักเรียน</th><th>ความก้าวหน้า</th><th class="n">ใช้งานใน 7 วัน</th></tr></thead><tbody>${roomRows}</tbody></table></div>`:''}
+  <div class="card"><h3>ทักษะ ТРКИ ของนักเรียนโดยรวม</h3>${skillBars(ids)}</div>
+  <p class="row"><button data-go="lessons">📖 จัดการบทเรียน</button><button data-go="users">👥 เพิ่มนักเรียน</button><button data-go="report">📊 ดูรายงาน</button><button data-go="settings">📢 เขียนประกาศ</button></p>`;
+}
+function viewExecHome(){
+  const st=S.users.filter(u=>u.role==='student');const L=lessonsSorted().filter(l=>l.published&&l.order<100);const wk=Date.now()-7*DAY;
+  const sch=[...new Set(st.map(u=>u.school).filter(Boolean))].sort();
+  const pairs=[];st.forEach(u=>L.forEach(l=>{const a1=first(u.id,l.id,'pre'),b1=best(u.id,l.id,'post');if(a1!=null&&b1!=null)pairs.push(b1-a1)}));
+  const doneN=st.reduce((n,u)=>n+L.filter(l=>done(u.id,l.id)).length,0);
+  app.innerHTML=`<div class="head ru">${greetWord()}!</div><h1>สวัสดี ${esc(me.name)}</h1><p class="mute">ภาพรวมเครือข่าย ศูนย์พัฒนาการเรียนการสอนภาษารัสเซีย · ข้อมูล ณ ${fdate(Date.now())}</p>
+  <div class="tiles"><div class="tile"><div class="v">${sch.length}</div>โรงเรียน</div><div class="tile"><div class="v">${st.length}</div>นักเรียน</div><div class="tile"><div class="v">${st.filter(u=>lastActive(u)>wk).length}</div>ใช้งานใน 7 วัน</div><div class="tile"><div class="v">${pct(doneN,st.length*L.length)}%</div>ความก้าวหน้าเฉลี่ย</div><div class="tile"><div class="v">${pairs.length?(avg(pairs)>0?'+':'')+f1(avg(pairs)):'–'}</div>พัฒนาการเฉลี่ย (จุด)</div></div>
+  <h2>รายโรงเรียน</h2><div class="card scroll"><table class="stack"><thead><tr><th>โรงเรียน</th><th class="n">นักเรียน</th><th>ความก้าวหน้า</th><th class="n">ใช้งานใน 7 วัน</th></tr></thead><tbody>${sch.map(s1=>{const us=st.filter(u=>u.school===s1);const d=us.reduce((n,u)=>n+L.filter(l=>done(u.id,l.id)).length,0);return`<tr><td>${esc(s1)}</td><td class="n">${us.length}</td><td><div class="bar"><i style="width:${pct(d,us.length*L.length)}%"></i></div><span class="small">${pct(d,us.length*L.length)}%</span></td><td class="n">${us.filter(u=>lastActive(u)>wk).length}</td></tr>`}).join('')||'<tr><td colspan="4">ยังไม่มีข้อมูล</td></tr>'}</tbody></table></div>
+  <p class="row"><button class="pri" data-go="report">📊 ดูรายงานฉบับเต็มและส่งออก</button></p>`;
 }
 function viewStudentLessons(){
   const L=lessonsSorted().filter(l=>l.published);
@@ -388,7 +502,7 @@ function viewQuizzes(){
   <label><input type="checkbox" id="q6" style="width:auto"> หลังเรียน: ใช้ข้อเดียวกับแบบทดสอบก่อนเรียน (เหมาะกับงานวิจัยแบบ pre/post)</label>
   <p><button class="pri">สร้างและเปิดใช้</button></p><p class="small mute" id="qi"></p></form>
   <h2>แบบทดสอบระดับ ${esc(lv)} ทั้งหมด</h2><div class="card"><table class="stack"><thead><tr><th>บทเรียน</th><th>ประเภท</th><th class="n">ข้อ</th><th class="n">ผู้ทำ</th><th>สร้างเมื่อ</th><th>สถานะ</th><th></th></tr></thead><tbody>
-  ${S.quizzes.filter(q=>ids.has(q.lessonId)).sort((a,b)=>b.created-a.created).map(q=>`<tr><td>${esc(byId('lessons',q.lessonId)?.title||'(ลบแล้ว)')}</td><td>${KIND[q.kind]}</td><td class="n">${q.items.length}</td><td class="n">${new Set(S.attempts.filter(a=>a.quizId===q.id).map(a=>a.uid)).size}</td><td>${fdate(q.created)}</td><td>${q.open?'<span class="pill ok">เปิด</span>':'<span class="pill">ปิด</span>'}</td><td><button data-act="toggleq" data-arg="${esc(q.id)}">${q.open?'ปิด':'เปิด'}</button> <button data-act="itemq" data-arg="${esc(q.id)}">วิเคราะห์ข้อสอบ</button></td></tr>`).join('')||'<tr><td colspan="7">ยังไม่มีแบบทดสอบ</td></tr>'}</tbody></table></div><div id="ia"></div>`;
+  ${S.quizzes.filter(q=>ids.has(q.lessonId)).sort((a,b)=>b.created-a.created).map(q=>`<tr><td>${esc(byId('lessons',q.lessonId)?.title||'(ลบแล้ว)')}</td><td>${KIND[q.kind]}</td><td class="n">${q.items.length}</td><td class="n">${new Set(S.attempts.filter(a=>a.quizId===q.id).map(a=>a.uid)).size}</td><td>${fdate(q.created)}</td><td>${q.open?'<span class="pill ok">เปิด</span>':'<span class="pill">ปิด</span>'}</td><td><button data-act="toggleq" data-arg="${esc(q.id)}">${q.open?'ปิด':'เปิด'}</button>${me.role==='admin'?` <button data-act="itemq" data-arg="${esc(q.id)}">วิเคราะห์ข้อสอบ</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7">ยังไม่มีแบบทดสอบ</td></tr>'}</tbody></table></div><div id="ia"></div>`;
   const info=()=>{const l=byId('lessons',$('#q1').value);if(!l)return;$('#qi').textContent=`แบบฝึกหัด ${(l.bank||[]).length} ข้อ${(l.bank||[]).length?' ('+bankStat(l.bank)+')':''} · ข้อคำศัพท์อัตโนมัติ ${vocabQs(l.vocab||[]).length} ข้อ`};info();$('#q1').onchange=info;
   $('#qf').onsubmit=async e=>{e.preventDefault();
     const l=byId('lessons',$('#q1').value);if(!l)return toast('ยังไม่มีบทเรียนในระดับนี้');const kind=$('#q2').value,n=+$('#q3').value||10;
@@ -413,10 +527,35 @@ function itemAnalysis(qid){
 /* ---------- users ---------- */
 function viewUsers(){
   const U=[...S.users].sort((a,b)=>(a.role+a.school+a.room+a.username).localeCompare(b.role+b.school+b.room+b.username));
-  app.innerHTML=`<h1>ผู้ใช้</h1><div class="card"><h3>เพิ่มหลายคนพร้อมกัน</h3><p class="small mute">วางจาก Excel ได้ บรรทัดละ 1 คน คั่นด้วยจุลภาคหรือแท็บ: ชื่อผู้ใช้, ชื่อ-สกุล, โรงเรียน, ห้อง, รหัสผ่าน, บทบาท (student / teacher / exec ไม่ใส่ = student)</p>
-  <textarea id="bu" placeholder="s1001, ด.ญ.ตัวอย่าง ใจดี, โรงเรียนกมลาไสย, ม.4/1, 123456"></textarea><p><button class="pri" data-act="bulk">เพิ่มผู้ใช้</button></p></div>
+  const adm=me.role==='admin';
+  const schools=[...new Set(S.users.map(u=>u.school).filter(Boolean))].sort();
+  const rooms=[...new Set(S.users.filter(u=>adm||u.school===me.school).map(u=>u.room).filter(Boolean))].sort();
+  app.innerHTML=`<h1>ผู้ใช้</h1>${adm?'':`<p class="mute">แสดงและเพิ่มได้เฉพาะนักเรียนของ ${esc(me.school||'โรงเรียนของคุณ')}</p>`}
+  <form class="card" id="uf"><h3>เพิ่มผู้ใช้ทีละคน</h3>
+  <div class="row"><div><label for="u_role">บทบาท</label><select id="u_role">${adm?['student','teacher','exec','admin'].map(r=>`<option value="${r}">${ROLE[r]}</option>`).join(''):'<option value="student">นักเรียน</option>'}</select></div>
+  <div><label for="u_name">ชื่อ-สกุล</label><input id="u_name" required placeholder="เช่น ด.ญ.สมใจ ใจดี"></div></div>
+  <div class="row"><div><label for="u_un">ชื่อผู้ใช้ (ใช้เข้าสู่ระบบ)</label><input id="u_un" required autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="เช่น s1001 หรือเลขประจำตัว"></div>
+  <div><label for="u_pw">รหัสผ่าน</label><input id="u_pw" placeholder="เว้นว่าง = ระบบสุ่มให้ 6 หลัก"></div></div>
+  <div class="row"><div><label for="u_school">โรงเรียน</label>${adm?`<input id="u_school" list="dl_school" placeholder="เลือกหรือพิมพ์ชื่อโรงเรียน"><datalist id="dl_school">${schools.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`:`<input id="u_school" value="${esc(me.school||'')}" disabled>`}</div>
+  <div><label for="u_room">ห้อง</label><input id="u_room" list="dl_room" placeholder="เลือกหรือพิมพ์ เช่น ม.4/1"><datalist id="dl_room">${rooms.map(x=>`<option value="${esc(x)}">`).join('')}${['ม.1','ม.2','ม.3','ม.4','ม.5','ม.6'].filter(x=>!rooms.includes(x)).map(x=>`<option value="${x}">`).join('')}</datalist></div></div>
+  <p><button class="pri" data-act="adduser" type="button">เพิ่มผู้ใช้</button></p><div id="u_res"></div></form>
+  <details class="card"><summary><b>เพิ่มหลายคนพร้อมกัน (วางจาก Excel)</b></summary><p class="small mute">บรรทัดละ 1 คน คั่นด้วยจุลภาคหรือแท็บ: ชื่อผู้ใช้, ชื่อ-สกุล, โรงเรียน, ห้อง, รหัสผ่าน${adm?', บทบาท (student / teacher / exec / admin ไม่ใส่ = student)':' (โรงเรียนจะเป็นโรงเรียนของคุณเสมอ)'}</p>
+  <textarea id="bu" placeholder="s1001, ด.ญ.ตัวอย่าง ใจดี, โรงเรียนกมลาไสย, ม.4/1, 123456"></textarea><p><button class="pri" data-act="bulk">เพิ่มผู้ใช้</button></p></details>
   <div class="card scroll"><table class="stack"><thead><tr><th>ชื่อผู้ใช้</th><th>ชื่อ</th><th>บทบาท</th><th>โรงเรียน</th><th>ห้อง</th><th>เข้าล่าสุด</th><th></th></tr></thead><tbody>
-  ${U.map(u=>`<tr><td>${esc(u.username)}</td><td>${esc(u.name)}</td><td>${ROLE[u.role]||esc(u.role)}</td><td>${esc(u.school)}</td><td>${esc(u.room)}</td><td>${fdate(u.lastLogin)}</td><td>${u.id!==me.id?`<button data-act="resetpw" data-arg="${esc(u.id)}">ตั้งรหัสใหม่</button> <button class="red" data-act="deluser" data-arg="${esc(u.id)}">ลบ</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
+  ${U.map(u=>`<tr><td>${esc(u.username)}</td><td>${esc(u.name)}</td><td>${ROLE[u.role]||esc(u.role)}</td><td>${esc(u.school)}</td><td>${esc(u.room)}</td><td>${fdate(u.lastLogin)}</td><td>${u.id!==me.id&&(adm||u.role==='student')?`<button data-act="resetpw" data-arg="${esc(u.id)}">ตั้งรหัสใหม่</button> <button class="red" data-act="deluser" data-arg="${esc(u.id)}">ลบ</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
+}
+async function addOneUser(b){
+  const v=id=>$('#'+id).value.trim();const un=v('u_un').toLowerCase(),name=v('u_name');
+  if(!un||!name)return toast('ใส่ชื่อ-สกุลและชื่อผู้ใช้ให้ครบ');
+  if(S.users.some(u=>u.username===un))return toast('ชื่อผู้ใช้ "'+un+'" มีอยู่แล้ว');
+  const pw=v('u_pw')||String(Math.floor(100000+Math.random()*900000));
+  b.disabled=true;
+  try{const res=await api('bulkUsers',{rows:[[un,name,me.role==='admin'?v('u_school'):me.school,v('u_room'),pw,$('#u_role').value]]});
+    if(!res.added)return toast('เพิ่มไม่ได้ ชื่อผู้ใช้อาจซ้ำ');res.users.forEach(u=>upsert('users',u));
+    const box=`<div class="ann">เพิ่ม <b>${esc(name)}</b> แล้ว · ชื่อผู้ใช้ <b>${esc(un)}</b> · รหัสผ่าน <b>${esc(pw)}</b> (จดไว้ให้ผู้ใช้)</div>`;
+    const keep={role:$('#u_role').value,school:v('u_school'),room:v('u_room')};render();
+    $('#u_role').value=keep.role;if(me.role==='admin')$('#u_school').value=keep.school;$('#u_room').value=keep.room;$('#u_res').innerHTML=box;$('#u_name').focus()}
+  finally{b.disabled=false}
 }
 async function bulkAdd(){
   const rows=$('#bu').value.split('\n').map(r=>r.split(/\t|,/).map(s=>s.trim())).filter(r=>r[0]&&r[1]);
@@ -456,7 +595,7 @@ function viewReport(){
   const doneN=st.reduce((s,u)=>s+L.filter(l=>done(u.id,l.id)).length,0);
   const sv=S.surveys.filter(s=>st.some(u=>u.id===s.uid));
   const bySchool=schools.filter(s=>!rf.school||s===rf.school).map(s=>{const us=st.filter(u=>u.school===s);const d=us.reduce((t,u)=>t+L.filter(l=>done(u.id,l.id)).length,0);const pp=[];us.forEach(u=>L.forEach(l=>{const a=first(u.id,l.id,'pre'),b=best(u.id,l.id,'post');if(a!=null&&b!=null)pp.push(b-a)}));return{s,n:us.length,prog:pct(d,us.length*L.length),gain:avg(pp)}});
-  app.innerHTML=`<div class="row"><h1>รายงานผลการเรียน</h1><button data-act="csv" data-arg="summary">ส่งออกสรุปรายคน (Sheets)</button><button data-act="csv" data-arg="raw">ส่งออกข้อมูลดิบเพื่อวิจัย (Sheets)</button><button data-act="exec">ข้อความรายงานผู้บริหาร</button></div>
+  app.innerHTML=`<div class="row"><h1>รายงานผลการเรียน</h1><button data-act="csv" data-arg="summary">ส่งออกสรุปรายคน (Sheets)</button>${me.role==='admin'?'<button data-act="csv" data-arg="raw">ส่งออกข้อมูลดิบเพื่อวิจัย (Sheets)</button>':''}<button data-act="exec">ข้อความรายงานผู้บริหาร</button></div>
   <div class="row"><div><label for="r1">โรงเรียน</label><select id="r1"><option value="">ทุกโรงเรียน</option>${schools.map(s=>`<option ${rf.school===s?'selected':''}>${esc(s)}</option>`).join('')}</select></div>
   <div><label for="r2">ห้อง</label><select id="r2"><option value="">ทุกห้อง</option>${rooms.map(s=>`<option ${rf.room===s?'selected':''}>${esc(s)}</option>`).join('')}</select></div></div>
   <div class="tiles" style="margin-top:14px"><div class="tile"><div class="v">${st.length}</div>นักเรียน</div><div class="tile"><div class="v">${active}</div>ใช้งานใน 7 วัน</div>
@@ -464,11 +603,12 @@ function viewReport(){
   <div class="tile"><div class="v">${f1(avg(preA))} → ${f1(avg(postA))}</div>คะแนนเฉลี่ย ก่อน → หลังเรียน (%)</div>
   <div class="tile"><div class="v">${pairs.length?(avg(postA)-avg(preA)>0?'+':'')+f1(avg(postA)-avg(preA)):'–'}</div>พัฒนาการเฉลี่ย (จุด) จาก ${pairs.length} คู่</div></div>
   ${bySchool.length>1?`<h2>รายโรงเรียน</h2><div class="card"><table class="stack"><thead><tr><th>โรงเรียน</th><th class="n">นักเรียน</th><th>ความก้าวหน้า</th><th class="n">พัฒนาการเฉลี่ย</th></tr></thead><tbody>${bySchool.map(b=>`<tr><td>${esc(b.s)}</td><td class="n">${b.n}</td><td><div class="bar"><i style="width:${b.prog}%"></i></div><span class="small">${b.prog}%</span></td><td class="n">${b.gain==null?'–':(b.gain>0?'+':'')+f1(b.gain)}</td></tr>`).join('')}</tbody></table></div>`:''}
+  ${me.role==='admin'?`<div class="ann"><b>ข้อมูลเพื่อการวิจัย</b> <span class="small mute">(แสดงเฉพาะแอดมิน)</span></div>
   <h2>รายบทเรียน</h2><div class="card scroll"><table class="stack"><thead><tr><th>บทเรียน</th><th class="n">เข้าเรียน</th><th class="n">ก่อนเรียน x̄ (S.D.)</th><th class="n">หลังเรียน x̄ (S.D.)</th><th class="n">ผ่านเกณฑ์</th></tr></thead><tbody>
   ${L.map(l=>{const a=st.map(u=>first(u.id,l.id,'pre')).filter(x=>x!=null),b=st.map(u=>best(u.id,l.id,'post')).filter(x=>x!=null);return`<tr><td>${esc(l.level)} · ${esc(l.title)}</td><td class="n">${st.filter(u=>viewed(u.id,l.id)).length}</td><td class="n">${f1(avg(a))} (${f1(sd(a))})</td><td class="n">${f1(avg(b))} (${f1(sd(b))})</td><td class="n">${st.filter(u=>done(u.id,l.id)).length}/${st.length}</td></tr>`}).join('')}</tbody></table></div>
   <h2>ผลตามทักษะ ТРКИ</h2><div class="card scroll"><table class="stack"><thead><tr><th>ทักษะ</th><th class="n">ก่อนเรียน (%)</th><th class="n">หลังเรียน (%)</th><th class="n">พัฒนาการ</th></tr></thead><tbody>${(()=>{const sum={pre:{},post:{}};A.forEach(a=>{if(a.kind==='practice')return;const r=skillScores(a);for(const k in r){const t=sum[a.kind][k]=sum[a.kind][k]||[0,0];t[0]+=r[k][0];t[1]+=r[k][1]}});
     return SKILLS.map(([k,ru,th])=>{const a=sum.pre[k],b=sum.post[k];if(!a&&!b)return'';const pa=a?a[0]/a[1]*100:null,pb=b?b[0]/b[1]*100:null;return`<tr><td><span class="ru">${ru}</span> · ${th}</td><td class="n">${f1(pa)}</td><td class="n">${f1(pb)}</td><td class="n">${pa!=null&&pb!=null?(pb-pa>0?'+':'')+f1(pb-pa):'–'}</td></tr>`}).join('')||'<tr><td colspan="4">ยังไม่มีข้อมูล</td></tr>'})()}</tbody></table><p class="small mute">คิดจากคะแนนรวมของทุกข้อในทักษะนั้น ไม่รวมงานที่รอครูตรวจ</p></div>
-  <h2>ความพึงพอใจ (${sv.length} คน)</h2><div class="card"><table class="stack"><thead><tr><th>รายการ</th><th class="n">x̄</th><th class="n">S.D.</th><th>ระดับ</th></tr></thead><tbody>${surveyItems().map((t,i)=>{const v=sv.map(s=>s.r[i]).filter(x=>x!=null),m=avg(v);return`<tr><td>${esc(t)}</td><td class="n">${m==null?'–':m.toFixed(2)}</td><td class="n">${sd(v)==null?'–':sd(v).toFixed(2)}</td><td>${m==null?'–':m>=4.51?'มากที่สุด':m>=3.51?'มาก':m>=2.51?'ปานกลาง':m>=1.51?'น้อย':'น้อยที่สุด'}</td></tr>`}).join('')}</tbody></table></div>
+  <h2>ความพึงพอใจ (${sv.length} คน)</h2><div class="card"><table class="stack"><thead><tr><th>รายการ</th><th class="n">x̄</th><th class="n">S.D.</th><th>ระดับ</th></tr></thead><tbody>${surveyItems().map((t,i)=>{const v=sv.map(s=>s.r[i]).filter(x=>x!=null),m=avg(v);return`<tr><td>${esc(t)}</td><td class="n">${m==null?'–':m.toFixed(2)}</td><td class="n">${sd(v)==null?'–':sd(v).toFixed(2)}</td><td>${m==null?'–':m>=4.51?'มากที่สุด':m>=3.51?'มาก':m>=2.51?'ปานกลาง':m>=1.51?'น้อย':'น้อยที่สุด'}</td></tr>`}).join('')}</tbody></table></div>`:''}
   <h2>รายนักเรียน</h2><div class="card scroll"><table class="stack"><thead><tr><th>ชื่อ</th><th>โรงเรียน</th><th>ห้อง</th><th>ความก้าวหน้า</th><th class="n">หลังเรียนเฉลี่ย</th><th>เข้าล่าสุด</th></tr></thead><tbody>
   ${st.slice(0,300).map(u=>{const d=L.filter(l=>done(u.id,l.id)).length,b=L.map(l=>best(u.id,l.id,'post')).filter(x=>x!=null);return`<tr><td>${esc(u.name)}</td><td>${esc(u.school)}</td><td>${esc(u.room)}</td><td><div class="bar"><i style="width:${pct(d,L.length)}%"></i></div><span class="small">${d}/${L.length} บท</span></td><td class="n">${f1(avg(b))}</td><td>${fdate(u.lastLogin)}</td></tr>`}).join('')}</tbody></table>${st.length>300?'<p class="small mute">แสดง 300 คนแรก ใช้ตัวกรองหรือส่งออกเป็น Sheets เพื่อดูทั้งหมด</p>':''}</div><div id="ex"></div>`;
   $('#r1').onchange=e=>{rf={school:e.target.value,room:''};render()};$('#r2').onchange=e=>{rf.room=e.target.value;render()};
@@ -496,7 +636,11 @@ function execText(){
 /* ---------- settings ---------- */
 function viewSettings(){
   const sample=COLS.reduce((s,c)=>s+S[c].filter(x=>x.sample).length,0);
-  app.innerHTML=`<h1>ตั้งค่า</h1><div class="card"><h3>ระดับของบทเรียนและแบบทดสอบ</h3><p class="small mute">บรรทัดละ 1 ระดับ เรียงตามลำดับ เช่น A1, A2, B1 แต่ละระดับจะมีเมนูแบบทดสอบของตัวเอง</p><textarea id="lv1" style="min-height:90px">${esc(levels().join('\n'))}</textarea><p><button class="pri" data-act="savelv">บันทึก</button></p></div><div class="card"><h3>นำเข้าบทเรียน</h3><p class="small mute">วางชุดบทเรียน (ไฟล์ที่ขึ้นต้นด้วย [ หรือ {) แล้วกดนำเข้า บทที่มีระดับและเลขบทตรงกับบทเดิมจะถูกแทนที่ บทใหม่จะยังไม่เผยแพร่จนกว่าครูจะติ๊กเผยแพร่</p><textarea id="imp" class="ru" style="min-height:120px" placeholder='[{"level":"A1","order":1,"title":"…"}]'></textarea><p><button class="pri" data-act="import">นำเข้า</button> <span class="small mute" id="impst"></span></p></div><div class="card"><h3>แบบประเมินความพึงพอใจ (หลังทำแบบทดสอบหลังเรียน)</h3><p class="small mute">บรรทัดละ 1 ข้อ มาตราส่วน 5 ระดับ</p><textarea id="sv1">${esc(surveyItems().join('\n'))}</textarea><p><button class="pri" data-act="savesv">บันทึก</button></p></div>
+  const annId=me.role==='admin'?'ann_all':'ann_'+(me.school||'');const ann=S.settings.find(x=>x.id===annId);
+  const annCard=`<div class="card"><h3>ประกาศถึงนักเรียน</h3><p class="small mute">${me.role==='admin'?'แสดงบนหน้าแรกของนักเรียนทุกโรงเรียน':'แสดงบนหน้าแรกของนักเรียน '+esc(me.school||'')} เว้นว่างเพื่อลบประกาศ</p><textarea id="ann1" style="min-height:80px">${esc(ann?.text||'')}</textarea><p><button class="pri" data-act="saveann" data-arg="${esc(annId)}">บันทึกประกาศ</button></p></div>`;
+  const pwCard=`<div class="card"><h3>เปลี่ยนรหัสผ่านของฉัน</h3><div class="row"><input id="np" type="password" placeholder="รหัสผ่านใหม่" aria-label="รหัสผ่านใหม่"><button data-act="mypw">บันทึก</button></div></div>`;
+  if(me.role!=='admin'){app.innerHTML=`<h1>ตั้งค่า</h1>${annCard}${pwCard}`;return}
+  app.innerHTML=`<h1>ตั้งค่า</h1>${annCard}<div class="card"><h3>ระดับของบทเรียนและแบบทดสอบ</h3><p class="small mute">บรรทัดละ 1 ระดับ เรียงตามลำดับ เช่น A1, A2, B1 แต่ละระดับจะมีเมนูแบบทดสอบของตัวเอง</p><textarea id="lv1" style="min-height:90px">${esc(levels().join('\n'))}</textarea><p><button class="pri" data-act="savelv">บันทึก</button></p></div><div class="card"><h3>นำเข้าบทเรียน</h3><p class="small mute">วางชุดบทเรียน (ไฟล์ที่ขึ้นต้นด้วย [ หรือ {) แล้วกดนำเข้า บทที่มีระดับและเลขบทตรงกับบทเดิมจะถูกแทนที่ บทใหม่จะยังไม่เผยแพร่จนกว่าครูจะติ๊กเผยแพร่</p><textarea id="imp" class="ru" style="min-height:120px" placeholder='[{"level":"A1","order":1,"title":"…"}]'></textarea><p><button class="pri" data-act="import">นำเข้า</button> <span class="small mute" id="impst"></span></p></div><div class="card"><h3>แบบประเมินความพึงพอใจ (หลังทำแบบทดสอบหลังเรียน)</h3><p class="small mute">บรรทัดละ 1 ข้อ มาตราส่วน 5 ระดับ</p><textarea id="sv1">${esc(surveyItems().join('\n'))}</textarea><p><button class="pri" data-act="savesv">บันทึก</button></p></div>
   <div class="card"><h3>ข้อมูลตัวอย่าง</h3><p>มีข้อมูลตัวอย่าง ${sample} รายการ (บัญชีนักเรียนตัวอย่าง คะแนนตัวอย่าง) ลบก่อนเริ่มใช้จริง บทเรียนตัวอย่างจะถูกเก็บไว้</p><button class="red" data-act="clearsample" ${sample?'':'disabled'}>ลบข้อมูลตัวอย่าง</button></div>
   <div class="card"><h3>เปลี่ยนรหัสผ่านของฉัน</h3><div class="row"><input id="np" type="password" placeholder="รหัสผ่านใหม่" aria-label="รหัสผ่านใหม่"><button data-act="mypw">บันทึก</button></div></div>`;
 }
@@ -517,11 +661,15 @@ async function recAudio(ix,btn){
   catch(err){rec=null;toast('อัดเสียงในหน้านี้ไม่ได้ ให้อัดด้วยแอปอัดเสียงแล้วกด "เลือกไฟล์เสียง"')}
 }
 document.addEventListener('click',async e=>{
+  const lb=e.target.closest('[data-lang]');if(lb){lang=lb.dataset.lang;store.set('ru_lang',lang);render();return}
   const b=e.target.closest('[data-go],[data-act]');if(!b)return;
   if(b.dataset.go){if(b.dataset.go!=='take')quizRun=null;return go(b.dataset.go,b.dataset.arg)}
   const a=b.dataset.arg;
   try{switch(b.dataset.act){
-    case'logout':me=null;try{sessionStorage.removeItem('ru_tok')}catch{}token=null;needSetup=false;go('home');break;
+    case'menu':document.body.classList.toggle('navopen');break;
+    case'saveann':{const id=a;await put('settings',{id,text:$('#ann1').value.trim(),at:Date.now(),by:me.name});toast('บันทึกประกาศแล้ว');break}
+    case'adduser':await addOneUser(b);break;
+    case'logout':me=null;store.del('ru_tok');token=null;needSetup=false;go('home');break;
     case'spcheck':{const l=byId('lessons',a);let ok=0;(l.vocab||[]).forEach((v,i)=>{const x=$(`[data-sp="${i}"]`).value,r=$('#spr'+i);if(!x.trim()){r.textContent='';return}
       if(normRu(x)===normRu(v.ru)){ok++;r.innerHTML='<span class="pill ok">ถูก</span>'}else r.innerHTML=`<span class="pill red">ยังไม่ถูก</span> ${hasLatin(x)?'มีตัวอักษรอังกฤษปน ':''}ที่ถูกคือ <b class="ru">${esc(v.ru)}</b>`});
       $('#sps').textContent=`ถูก ${ok}/${l.vocab.length} คำ`;break}
@@ -558,14 +706,14 @@ document.addEventListener('click',async e=>{
         await put('lessons',o);n++;$('#impst').textContent=`นำเข้าแล้ว ${n}/${list.length} บท`}
       const lv=[...new Set([...levels(),...list.map(x=>String(x.level||'A1'))])];if(lv.length!==levels().length)await put('settings',{id:'levels',items:lv});
       toast(`นำเข้า ${n} บทเรียนแล้ว`);go('lessons');break}
-    case'mypw':{const p=$('#np').value;if(p.length<4)return toast('รหัสผ่านอย่างน้อย 4 ตัว');await api('mypw',{pw:p});$('#np').value='';toast('เปลี่ยนรหัสผ่านแล้ว');break}
+    case'mypw':{const p=$('#np').value;if(p.length<4)return toast('รหัสผ่านอย่างน้อย 4 ตัว');token=await api('mypw',{pw:p});store.set('ru_tok',token);$('#np').value='';toast('เปลี่ยนรหัสผ่านแล้ว');break}
   }}catch(err){toast('ทำรายการไม่สำเร็จ: '+(err?.message||err))}
 });
 
 /* ---------- start ---------- */
 (async()=>{
   try{if(token){await loadAll()}else{needSetup=await run('needsSetup')}}
-  catch(e){console.error(e);token=null;me=null;try{sessionStorage.removeItem('ru_tok')}catch{}try{needSetup=await run('needsSetup')}catch(e2){return window.__bootFail(e2.message||e2)}}
+  catch(e){console.error(e);token=null;me=null;store.del('ru_tok');try{needSetup=await run('needsSetup')}catch(e2){return window.__bootFail(e2.message||e2)}}
   try{render()}catch(e){window.__bootFail(e.stack||e.message||e)}
 })();
 }

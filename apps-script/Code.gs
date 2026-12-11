@@ -8,7 +8,7 @@
 
 const COLS = ['users', 'lessons', 'quizzes', 'attempts', 'views', 'surveys', 'settings'];
 const PASS = 75; // เกณฑ์ผ่าน (%) ต้องตรงกับ PASS ใน Index.html
-const SESSION_HOURS = 6;
+const SESSION_DAYS = 30; // อยู่ในระบบต่อได้นานสุด 30 วัน หรือจนกว่าจะกดออกจากระบบ / เปลี่ยนรหัสผ่าน
 
 // คอลัมน์อ่านง่าย (ระบบไม่อ่านกลับ ใช้ดูและวิเคราะห์ใน Sheets/Excel/SPSS)
 const READABLE = {
@@ -120,11 +120,29 @@ function hash_(u, p) {
     .map(b => ('0' + (b & 255).toString(16)).slice(-2)).join('');
 }
 function safeUser_(u) { const o = Object.assign({}, u); delete o.pw; return o; }
+/* โทเคนแบบลงลายมือชื่อ (HMAC): ไม่ต้องเก็บในแคช จึงไม่หลุดเมื่อรีเฟรชหรือปิดเบราว์เซอร์
+   รูปแบบ uid.เวลาออก.ลายเซ็น  ลายเซ็นผูกกับรหัสผ่าน เปลี่ยนรหัสผ่านแล้วโทเคนเก่าใช้ไม่ได้ */
+function secret_() {
+  const props = PropertiesService.getScriptProperties();
+  let s = props.getProperty('tokenSecret');
+  if (!s) { s = Utilities.getUuid() + Utilities.getUuid(); props.setProperty('tokenSecret', s); }
+  return s;
+}
+function sign_(msg) {
+  return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(msg, secret_())).replace(/=+$/, '');
+}
+function makeToken_(u) {
+  const msg = u.id + '.' + Date.now();
+  return msg + '.' + sign_(msg + '.' + String(u.pw || '').slice(0, 16));
+}
 function session_(token) {
-  const uid = token && CacheService.getScriptCache().get('t_' + token);
-  if (!uid) throw new Error('หมดเวลาการใช้งาน กรุณาเข้าสู่ระบบใหม่');
+  const bad = () => new Error('หมดเวลาการใช้งาน กรุณาเข้าสู่ระบบใหม่');
+  const parts = String(token || '').split('.');
+  if (parts.length !== 3) throw bad();
+  const uid = parts[0], at = Number(parts[1]);
+  if (!at || Date.now() - at > SESSION_DAYS * 864e5) throw bad();
   const u = readAll_('users').find(x => x.id === uid);
-  if (!u) throw new Error('ไม่พบบัญชีผู้ใช้');
+  if (!u || sign_(uid + '.' + parts[1] + '.' + String(u.pw || '').slice(0, 16)) !== parts[2]) throw bad();
   return u;
 }
 function needsSetup() { return readAll_('users').length === 0; }
@@ -141,19 +159,20 @@ function login(username, password) {
   const un = String(username).trim().toLowerCase();
   const u = readAll_('users').find(x => String(x.username || '').toLowerCase() === un && x.pw === hash_(x.username, password));
   if (!u) throw new Error('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
-  const token = Utilities.getUuid();
-  CacheService.getScriptCache().put('t_' + token, u.id, SESSION_HOURS * 3600);
   u.lastLogin = Date.now();
   withLock_(() => put_('users', u));
-  return token;
+  return makeToken_(u);
 }
 
 /* ---------------- API (one entry point) ---------------- */
 function api(token, action, p) {
   const me = session_(token);
-  const staff = me.role === 'admin' || me.role === 'teacher';
+  const admin = me.role === 'admin', teacher = me.role === 'teacher';
+  const staff = admin || teacher;
   const reader = staff || me.role === 'exec';
   p = p || {};
+  // ครู: จัดการได้เฉพาะนักเรียนในโรงเรียนของตัวเอง
+  const ownStudent = u => !!u && (admin || (teacher && u.role === 'student' && u.school === me.school));
   switch (action) {
     case 'boot': return boot_(me, reader);
     case 'view': return withLock_(() => {
@@ -164,15 +183,24 @@ function api(token, action, p) {
     case 'survey': return withLock_(() => put_('surveys', { uid: me.id, lessonId: p.lessonId, r: p.r, at: Date.now() }));
     case 'mypw':
       if (String(p.pw || '').length < 4) throw new Error('รหัสผ่านอย่างน้อย 4 ตัว');
-      me.pw = hash_(me.username, p.pw); withLock_(() => put_('users', me)); return true;
+      me.pw = hash_(me.username, p.pw); withLock_(() => put_('users', me)); return makeToken_(me);
   }
-  if (action === 'exportSheet' && reader) return exportSheet_(p.name, p.rows);
+  if (action === 'exportSheet' && reader) {
+    if (/raw|วิจัย/i.test(String(p.name)) && !admin) throw new Error('ข้อมูลเพื่อการวิจัยดูได้เฉพาะแอดมิน');
+    return exportSheet_(p.name, p.rows);
+  }
   if (!staff) throw new Error('ไม่มีสิทธิ์ทำรายการนี้');
   switch (action) {
     case 'put': {
       if (['lessons', 'quizzes', 'settings', 'users'].indexOf(p.c) < 0) throw new Error('ไม่อนุญาต');
+      if (teacher && p.c === 'settings' && (p.o || {}).id !== 'ann_' + me.school) throw new Error('การตั้งค่านี้แก้ได้เฉพาะแอดมิน');
       return withLock_(() => {
         const o = p.o;
+        if (p.c === 'users' && teacher) {
+          const old = readAll_('users').find(x => x.id === o.id);
+          if (old && !ownStudent(old)) throw new Error('แก้ไขได้เฉพาะนักเรียนในโรงเรียนของตัวเอง');
+          o.role = 'student'; o.school = me.school;
+        }
         if (p.c === 'users') { o.username = String(o.username || '').trim().toLowerCase(); const old = readAll_('users').find(x => x.id === o.id); o.pw = old ? old.pw : hash_(o.username, Math.random().toString().slice(2, 8)); if (me.role !== 'admin' && o.role === 'admin') throw new Error('ไม่อนุญาต'); }
         const r = put_(p.c, o); return p.c === 'users' ? safeUser_(r) : r;
       });
@@ -180,24 +208,27 @@ function api(token, action, p) {
     case 'del':
       if (['lessons', 'quizzes', 'users'].indexOf(p.c) < 0) throw new Error('ไม่อนุญาต');
       if (p.c === 'users' && p.id === me.id) throw new Error('ลบบัญชีตัวเองไม่ได้');
+      if (p.c === 'users' && !ownStudent(readAll_('users').find(x => x.id === p.id))) throw new Error('ลบได้เฉพาะนักเรียนในโรงเรียนของตัวเอง');
       withLock_(() => del_(p.c, p.id)); return true;
     case 'bulkUsers': return withLock_(() => {
       const all = readAll_('users'), have = {}; all.forEach(u => have[u.username] = 1);
       const add = [];
       (p.rows || []).forEach(r => {
         const un = String(r[0] || '').trim().toLowerCase(); if (!un || !r[1] || have[un]) return; have[un] = 1;
-        const role = ['teacher', 'exec'].indexOf(r[5]) >= 0 || (r[5] === 'admin' && me.role === 'admin') ? r[5] : 'student';
-        add.push({ username: un, name: String(r[1]).trim(), school: String(r[2] || '').trim(), room: String(r[3] || '').trim(), role: role, pw: hash_(un, String(r[4] || un)), created: Date.now() });
+        const role = !admin ? 'student' : (['teacher', 'exec', 'admin'].indexOf(r[5]) >= 0 ? r[5] : 'student');
+        add.push({ username: un, name: String(r[1]).trim(), school: admin ? String(r[2] || '').trim() : me.school, room: String(r[3] || '').trim(), role: role, pw: hash_(un, String(r[4] || un)), created: Date.now() });
       });
       putMany_('users', add, { lessons: {}, users: {} });
       return { added: add.length, skipped: (p.rows || []).length - add.length, users: add.map(safeUser_) };
     });
     case 'resetpw': return withLock_(() => {
       const u = readAll_('users').find(x => x.id === p.id); if (!u) throw new Error('ไม่พบผู้ใช้');
+      if (!ownStudent(u)) throw new Error('ตั้งรหัสใหม่ได้เฉพาะนักเรียนในโรงเรียนของตัวเอง');
       const pw = Math.random().toString().slice(2, 8); u.pw = hash_(u.username, pw); put_('users', u); return pw;
     });
     case 'grade': return withLock_(() => {
       const a = readAll_('attempts').find(x => x.id === p.id); if (!a) throw new Error('ไม่พบงานนี้');
+      if (!ownStudent(readAll_('users').find(x => x.id === a.uid))) throw new Error('ตรวจได้เฉพาะงานของนักเรียนในโรงเรียนของตัวเอง');
       const q = readAll_('quizzes').find(x => x.id === a.quizId); if (!q) throw new Error('ไม่พบแบบทดสอบ');
       const sc = p.scores || {}, fb = p.feedback || {};
       a.openScores = q.items.map((it, i) => isOpen_(it) ? Math.max(0, Math.min(itemMax_(it), Number(sc[i]) || 0)) : null);
@@ -206,7 +237,7 @@ function api(token, action, p) {
       a.pending = false; a.gradedBy = me.id; a.gradedAt = Date.now();
       return put_('attempts', a);
     });
-    case 'clearSample': return withLock_(() => {
+    case 'clearSample': if (!admin) throw new Error('เฉพาะแอดมิน'); return withLock_(() => {
       COLS.filter(c => c !== 'lessons').forEach(c => readAll_(c).filter(x => x.sample).forEach(x => del_(c, x.id))); return true;
     });
   }
@@ -215,8 +246,16 @@ function api(token, action, p) {
 
 function boot_(me, reader) {
   const lessons = readAll_('lessons'), quizzes = readAll_('quizzes'), settings = readAll_('settings');
-  if (reader) {
-    return { me: safeUser_(me), users: readAll_('users').map(safeUser_), lessons, quizzes, attempts: readAll_('attempts'), views: readAll_('views'), surveys: readAll_('surveys'), settings };
+  if (me.role === 'admin' || me.role === 'exec') {
+    return { me: safeUser_(me), users: readAll_('users').map(safeUser_), lessons, quizzes, attempts: readAll_('attempts'), views: readAll_('views'),
+      surveys: me.role === 'admin' ? readAll_('surveys') : [], settings };
+  }
+  if (me.role === 'teacher') {
+    // ครูเห็นเฉพาะนักเรียนในโรงเรียนของตัวเอง
+    const users = readAll_('users').filter(u => u.id === me.id || (u.role === 'student' && u.school === me.school));
+    const ids = {}; users.forEach(u => ids[u.id] = 1);
+    const own = x => ids[x.uid];
+    return { me: safeUser_(me), users: users.map(safeUser_), lessons, quizzes, attempts: readAll_('attempts').filter(own), views: readAll_('views').filter(own), surveys: [], settings };
   }
   // นักเรียน: ไม่ส่งเฉลยและคลังข้อสอบ ส่งเฉพาะข้อมูลของตัวเอง
   const pub = lessons.filter(l => l.published);
