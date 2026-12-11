@@ -122,8 +122,8 @@ function setupAdmin(name, username, password) {
   return login(un, password);
 }
 function login(username, password) {
-  const un = String(username).trim().toLowerCase(), h = hash_(un, password);
-  const u = readAll_('users').find(x => x.username === un && x.pw === h);
+  const un = String(username).trim().toLowerCase();
+  const u = readAll_('users').find(x => String(x.username || '').toLowerCase() === un && x.pw === hash_(x.username, password));
   if (!u) throw new Error('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
   const token = Utilities.getUuid();
   CacheService.getScriptCache().put('t_' + token, u.id, SESSION_HOURS * 3600);
@@ -157,7 +157,7 @@ function api(token, action, p) {
       if (['lessons', 'quizzes', 'settings', 'users'].indexOf(p.c) < 0) throw new Error('ไม่อนุญาต');
       return withLock_(() => {
         const o = p.o;
-        if (p.c === 'users') { const old = readAll_('users').find(x => x.id === o.id); o.pw = old ? old.pw : hash_(o.username, Math.random().toString().slice(2, 8)); if (me.role !== 'admin' && o.role === 'admin') throw new Error('ไม่อนุญาต'); }
+        if (p.c === 'users') { o.username = String(o.username || '').trim().toLowerCase(); const old = readAll_('users').find(x => x.id === o.id); o.pw = old ? old.pw : hash_(o.username, Math.random().toString().slice(2, 8)); if (me.role !== 'admin' && o.role === 'admin') throw new Error('ไม่อนุญาต'); }
         const r = put_(p.c, o); return p.c === 'users' ? safeUser_(r) : r;
       });
     }
