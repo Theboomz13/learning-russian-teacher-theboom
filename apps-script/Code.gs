@@ -221,6 +221,7 @@ function stripKey_(it) {
   return o;
 }
 const isOpen_ = it => it.type === 'write' || it.type === 'speak';
+const normRu_ = x => String(x == null ? '' : x).normalize('NFC').replace(/\u0301/g, '').toLowerCase().replace(/ё/g, 'е').replace(/[.,!?;:«»"—–-]+/g, ' ').replace(/\s+/g, ' ').trim();
 const itemMax_ = it => isOpen_(it) ? (it.max || 5) : 1;
 
 /** โฟลเดอร์เก็บไฟล์เสียงนักเรียน (Говорение) ใน Google Drive ของเจ้าของระบบ */
@@ -257,6 +258,11 @@ function submit_(me, p) {
       total += itemMax_(it);
       if (it.type === 'write') { pending = true; return String(x == null ? '' : x).slice(0, 5000); }
       if (it.type === 'speak') { pending = true; return saveAudio_(me, q, i, x); }
+      if (it.type === 'spell') {
+        const t = x == null ? '' : String(x).slice(0, 200);
+        if (t && (it.ans || []).some(v => normRu_(v) === normRu_(t))) auto++;
+        return t || null;
+      }
       if (x === it.a) auto++;
       return typeof x === 'number' ? x : null;
     });
