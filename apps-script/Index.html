@@ -55,6 +55,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 pre,.scroll{overflow-x:auto}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 @media print{header nav,button{display:none}body{background:#fff;color:#000}}
+.dl{display:flex;gap:8px;align-items:flex-start;margin:4px 0}.dl button{padding:2px 9px;font-size:13px;line-height:1.6;flex:none}.tr{color:var(--mute,#667);font-size:14px;margin:0 0 8px 44px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -110,9 +111,21 @@ function mediaHtml(u){
   return'';
 }
 const linkify=s=>esc(s).replace(/https:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+/* อ่านออกเสียงภาษารัสเซีย: ตัดเป็นประโยคสั้น ๆ แล้วเล่นต่อกัน เพราะ Chrome หยุดอ่านข้อความยาวกลางคัน */
+function sayRu(text){
+  try{const ss=window.speechSynthesis;if(!ss)throw 0;ss.cancel();
+    const clean=String(text||'').normalize('NFC').replace(/\u0301/g,'').replace(/[—–]/g,' ').replace(/\s+/g,' ').trim();
+    const parts=clean.split(/(?<=[.!?…:;])\s+/).flatMap(p=>p.length>160?p.split(/,\s+/):[p]).filter(Boolean);
+    const v=ss.getVoices().find(x=>/^ru/i.test(x.lang));
+    parts.forEach(p=>{const u=new SpeechSynthesisUtterance(p);u.lang='ru-RU';if(v)u.voice=v;u.rate=.85;ss.speak(u)});
+    clearInterval(window.__ttsKeep);window.__ttsKeep=setInterval(()=>{if(!ss.speaking)return clearInterval(window.__ttsKeep);ss.pause();ss.resume()},10000);
+  }catch(e){toast('อุปกรณ์นี้เล่นเสียงไม่ได้')}
+}
 function richText(s){
   return String(s||'').split('\n').map(line=>{const t=line.trim();
     if(/^(https:\/\/\S+|tts:.+)$/i.test(t))return mediaHtml(t);
+    if(/^[—–]\s*/.test(t)&&t.length>2)return`<div class="dl"><button data-act="say" data-arg="${esc(t.replace(/^[—–]\s*/,''))}" aria-label="ฟังประโยคนี้">▶</button><span class="ru">${linkify(t)}</span></div>`;
+    if(/^~/.test(t))return`<div class="tr">${linkify(t.replace(/^~\s*/,''))}</div>`;
     if(/^##\s/.test(t))return`<h3 style="margin:14px 0 4px">${linkify(t.replace(/^##\s*/,''))}</h3>`;
     return linkify(line)+'<br>'}).join('');
 }
@@ -473,7 +486,7 @@ document.addEventListener('click',async e=>{
       if(normRu(x)===normRu(v.ru)){ok++;r.innerHTML='<span class="pill ok">ถูก</span>'}else r.innerHTML=`<span class="pill red">ยังไม่ถูก</span> ${hasLatin(x)?'มีตัวอักษรอังกฤษปน ':''}ที่ถูกคือ <b class="ru">${esc(v.ru)}</b>`});
       $('#sps').textContent=`ถูก ${ok}/${l.vocab.length} คำ`;break}
     case'spclear':document.querySelectorAll('[data-sp]').forEach(x=>x.value='');document.querySelectorAll('[id^=spr]').forEach(x=>x.textContent='');$('#sps').textContent='';break;
-    case'say':try{const u=new SpeechSynthesisUtterance(a);u.lang='ru-RU';u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)}catch{toast('อุปกรณ์นี้เล่นเสียงไม่ได้')}break;
+    case'say':sayRu(a);break;
     case'pick':{const[i,c]=a.split(':').map(Number);quizRun.ans[i]=c;quizRun.warned=0;b.parentElement.querySelectorAll('.choice').forEach(x=>x.classList.toggle('sel',x===b));updCnt();break}
     case'submit':b.disabled=true;await submitQuiz().finally(()=>b.disabled=false);break;
     case'lk':{const[i,v]=a.split(':').map(Number);app._lk[i]=v;b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('pri',x===b));break}
