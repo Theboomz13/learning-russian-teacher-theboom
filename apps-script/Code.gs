@@ -15,7 +15,7 @@ const READABLE = {
   users: ['username', 'name', 'role', 'school', 'room', 'created', 'lastLogin'],
   lessons: ['level', 'order', 'title', 'published', 'vocabCount', 'bankCount'],
   quizzes: ['lessonTitle', 'kind', 'itemCount', 'maxTries', 'open', 'created'],
-  attempts: ['username', 'name', 'school', 'room', 'lessonTitle', 'level', 'kind', 'score', 'total', 'percent', 'startedAt', 'endedAt', 'seconds', 'answers'],
+  attempts: ['username', 'name', 'school', 'room', 'lessonTitle', 'level', 'kind', 'score', 'total', 'percent', 'startedAt', 'endedAt', 'seconds', 'answers', 'status'],
   views: ['username', 'lessonTitle', 'count', 'firstAt', 'lastAt'],
   surveys: ['username', 'school', 'room', 'lessonTitle', 'r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8', 'at'],
   settings: []
@@ -60,7 +60,7 @@ function readable_(c, o, ctx) {
     lessons: () => [o.level, o.order, o.title, o.published ? 'TRUE' : 'FALSE', (o.vocab || []).length, (o.bank || []).length],
     quizzes: () => [l.title || '', o.kind, (o.items || []).length, o.maxTries || '', o.open ? 'TRUE' : 'FALSE', fmt_(o.created)],
     attempts: () => [u.username, u.name, o.school, o.room, l.title || '', l.level || '', o.kind, o.score, o.total,
-      o.total ? Math.round(o.score / o.total * 100) : 0, fmt_(o.startedAt), fmt_(o.endedAt), Math.round((o.endedAt - o.startedAt) / 1000), JSON.stringify(o.answers)],
+      o.total ? Math.round(o.score / o.total * 100) : 0, fmt_(o.startedAt), fmt_(o.endedAt), Math.round((o.endedAt - o.startedAt) / 1000), JSON.stringify(o.answers), o.pending ? 'รอครูตรวจ' : 'ตรวจแล้ว'],
     views: () => [u.username, l.title || '', o.count, fmt_(o.firstAt), fmt_(o.lastAt)],
     surveys: () => [u.username, u.school, u.room, l.title || ''].concat([0, 1, 2, 3, 4, 5, 6, 7].map(i => (o.r || [])[i] == null ? '' : o.r[i])).concat([fmt_(o.at)]),
     settings: () => []
@@ -77,9 +77,13 @@ function rowOf_(sh, id) {
   const f = sh.getRange('A:A').createTextFinder(String(id)).matchEntireCell(true).findNext();
   return f ? f.getRow() : 0;
 }
+function ensureHeader_(sh, c) {
+  const head = ['id', 'data'].concat(READABLE[c]);
+  if (sh.getLastColumn() < head.length) sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold');
+}
 function put_(c, o, ctx) {
   if (!o.id) o.id = Utilities.getUuid().slice(0, 13);
-  const sh = sheet_(c), data = Object.assign({}, o); delete data.id;
+  const sh = sheet_(c), data = Object.assign({}, o); delete data.id; ensureHeader_(sh, c);
   const row = [o.id, JSON.stringify(data)].concat(readable_(c, o, ctx || ctx_()));
   const r = rowOf_(sh, o.id);
   if (r) sh.getRange(r, 1, 1, row.length).setValues([row]); else sh.appendRow(row);
@@ -87,7 +91,7 @@ function put_(c, o, ctx) {
 }
 function putMany_(c, list, ctx) {
   if (!list.length) return;
-  const sh = sheet_(c);
+  const sh = sheet_(c); ensureHeader_(sh, c);
   const rows = list.map(o => { if (!o.id) o.id = Utilities.getUuid().slice(0, 13); const d = Object.assign({}, o); delete d.id; return [o.id, JSON.stringify(d)].concat(readable_(c, o, ctx)); });
   sh.getRange(sh.getLastRow() + 1, 1, rows.length, rows[0].length).setValues(rows);
 }
@@ -176,6 +180,16 @@ function api(token, action, p) {
       const u = readAll_('users').find(x => x.id === p.id); if (!u) throw new Error('ไม่พบผู้ใช้');
       const pw = Math.random().toString().slice(2, 8); u.pw = hash_(u.username, pw); put_('users', u); return pw;
     });
+    case 'grade': return withLock_(() => {
+      const a = readAll_('attempts').find(x => x.id === p.id); if (!a) throw new Error('ไม่พบงานนี้');
+      const q = readAll_('quizzes').find(x => x.id === a.quizId); if (!q) throw new Error('ไม่พบแบบทดสอบ');
+      const sc = p.scores || {}, fb = p.feedback || {};
+      a.openScores = q.items.map((it, i) => isOpen_(it) ? Math.max(0, Math.min(itemMax_(it), Number(sc[i]) || 0)) : null);
+      a.feedback = q.items.map((it, i) => fb[i] ? String(fb[i]).slice(0, 500) : null);
+      a.score = (a.auto || 0) + a.openScores.reduce((s, v) => s + (v || 0), 0);
+      a.pending = false; a.gradedBy = me.id; a.gradedAt = Date.now();
+      return put_('attempts', a);
+    });
     case 'clearSample': return withLock_(() => {
       COLS.filter(c => c !== 'lessons').forEach(c => readAll_(c).filter(x => x.sample).forEach(x => del_(c, x.id))); return true;
     });
@@ -197,9 +211,34 @@ function boot_(me, reader) {
   return {
     me: safeUser_(me), users: [safeUser_(me)],
     lessons: pub.map(l => { const o = Object.assign({}, l); delete o.bank; return o; }),
-    quizzes: quizzes.filter(q => pubIds[q.lessonId] && (q.open || tried[q.id])).map(q => Object.assign({}, q, { items: q.items.map(it => tried[q.id] ? it : { q: it.q, c: it.c }) })),
+    quizzes: quizzes.filter(q => pubIds[q.lessonId] && (q.open || tried[q.id])).map(q => Object.assign({}, q, { items: q.items.map(it => tried[q.id] ? it : stripKey_(it)) })),
     attempts, views: readAll_('views').filter(mine), surveys: readAll_('surveys').filter(mine), settings
   };
+}
+
+function stripKey_(it) {
+  const o = {}; ['q', 'c', 'skill', 'type', 'max', 'passage', 'media'].forEach(k => { if (it[k] != null) o[k] = it[k]; });
+  return o;
+}
+const isOpen_ = it => it.type === 'write' || it.type === 'speak';
+const itemMax_ = it => isOpen_(it) ? (it.max || 5) : 1;
+
+/** โฟลเดอร์เก็บไฟล์เสียงนักเรียน (Говорение) ใน Google Drive ของเจ้าของระบบ */
+function audioFolder_() {
+  const props = PropertiesService.getScriptProperties(), id = props.getProperty('audioFolder');
+  if (id) { try { return DriveApp.getFolderById(id); } catch (e) { } }
+  const f = DriveApp.createFolder('ระบบเรียนรัสเซีย_ไฟล์เสียงนักเรียน');
+  props.setProperty('audioFolder', f.getId());
+  return f;
+}
+function saveAudio_(me, q, i, x) {
+  if (!x || !x.data) return null;
+  if (String(x.data).length > 21e6) throw new Error('ไฟล์เสียงใหญ่เกินไป');
+  const mime = String(x.mime || 'audio/webm').slice(0, 60);
+  const ext = (String(x.name || '').match(/\.(\w{2,4})$/) || [, (mime.split('/')[1] || 'webm').split(';')[0]])[1];
+  const name = [me.username, q.lessonId, q.kind, 'ข้อ' + (i + 1), Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyyMMdd_HHmmss')].join('_') + '.' + ext;
+  const file = audioFolder_().createFile(Utilities.newBlob(Utilities.base64Decode(x.data), mime, name));
+  return { fileId: file.getId(), name: name };
 }
 
 function submit_(me, p) {
@@ -209,11 +248,20 @@ function submit_(me, p) {
     const mine = readAll_('attempts').filter(a => a.uid === me.id && a.lessonId === q.lessonId && a.kind === q.kind);
     // ก่อนเรียน: ทำได้ 1 ครั้ง / หลังเรียน: ทำใหม่ได้จนกว่าจะผ่านเกณฑ์ / ฝึกหัด: ไม่จำกัด
     if (q.kind === 'pre' && mine.length) throw new Error('ทำแบบทดสอบก่อนเรียนไปแล้ว');
-    if (q.kind === 'post' && mine.some(a => a.total && a.score / a.total * 100 >= PASS)) throw new Error('ผ่านแบบทดสอบหลังเรียนบทนี้แล้ว');
-    const ans = (p.answers || []).slice(0, q.items.length);
-    const score = q.items.reduce((s, it, i) => s + (ans[i] === it.a ? 1 : 0), 0);
+    if (q.kind === 'post' && mine.some(a => a.pending)) throw new Error('ส่งแบบทดสอบหลังเรียนแล้ว รอครูตรวจก่อน');
+    if (q.kind === 'post' && mine.some(a => !a.pending && a.total && a.score / a.total * 100 >= PASS)) throw new Error('ผ่านแบบทดสอบหลังเรียนบทนี้แล้ว');
+    const ans = p.answers || [];
+    let auto = 0, total = 0, pending = false;
+    const saved = q.items.map((it, i) => {
+      const x = ans[i];
+      total += itemMax_(it);
+      if (it.type === 'write') { pending = true; return String(x == null ? '' : x).slice(0, 5000); }
+      if (it.type === 'speak') { pending = true; return saveAudio_(me, q, i, x); }
+      if (x === it.a) auto++;
+      return typeof x === 'number' ? x : null;
+    });
     const started = Math.min(Number(p.startedAt) || Date.now(), Date.now());
-    const a = put_('attempts', { uid: me.id, quizId: q.id, lessonId: q.lessonId, kind: q.kind, score: score, total: q.items.length, answers: ans, startedAt: started, endedAt: Date.now(), school: me.school || '', room: me.room || '' });
+    const a = put_('attempts', { uid: me.id, quizId: q.id, lessonId: q.lessonId, kind: q.kind, score: auto, auto: auto, total: total, pending: pending, answers: saved, startedAt: started, endedAt: Date.now(), school: me.school || '', room: me.room || '' });
     return { attempt: a, items: q.items };
   });
 }
@@ -231,7 +279,10 @@ function exportSheet_(name, rows) {
 
 /* ---------------- ใช้ครั้งเดียวจากตัวแก้ไขสคริปต์ ---------------- */
 /** สร้างแผ่นงานทั้งหมด (เรียกได้ซ้ำ ไม่ลบข้อมูล) */
-function setupSheets() { COLS.forEach(sheet_); }
+function setupSheets() {
+  COLS.forEach(sheet_);
+  audioFolder_(); // ขอสิทธิ์ Google Drive สำหรับเก็บไฟล์เสียงนักเรียน
+}
 /** เติมคอลัมน์อ่านง่ายของทุกแผ่นงานใหม่ (หลังแก้ชื่อบทเรียนหรือข้อมูลผู้ใช้) */
 function rebuildReadable() {
   const ctx = ctx_();
