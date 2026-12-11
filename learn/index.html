@@ -4,17 +4,571 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ระบบเรียนภาษารัสเซียออนไลน์</title>
+<meta name="description" content="ระบบเรียนภาษารัสเซียออนไลน์สำหรับนักเรียนไทย แยกบทเรียนและแบบทดสอบตามระดับ ครูเพิ่มบทเรียน คลังข้อสอบประจำบท และให้ระบบสร้างแบบทดสอบก่อนเรียนและหลังเรียน นักเรียนเข้าสู่ระบบเพื่อเรียนและทำแบบทดสอบ ระบบเก็บคะแนนและความก้าวหน้า พร้อมรายงานสำหรับครูและผู้บริหาร คล้ายระบบ LMS ขนาดเล็กโทนสีน้ำเงิน ขาว แดง">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&family=Noto+Sans:wght@400;600;700&family=PT+Serif:wght@700&display=swap" rel="stylesheet">
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#f5f6fa;font-family:system-ui,sans-serif}
-iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
-#alt{position:fixed;right:8px;bottom:8px;z-index:2;font-size:12px;background:#fffc;color:#263b91;padding:4px 8px;border-radius:8px;text-decoration:none;box-shadow:0 1px 4px #0002}
+/* VOICE: friendly, orderly school textbook; calm for teachers, encouraging for students
+   IDEA: a Russian primer workbook — cover band, numbered units, answer sheets
+   PICTURE: the working app itself; big Cyrillic headword on each lesson like a primer page
+   COLOUR and TYPE: primer blue #1d3f9a dominant, paper white, sharp red #d5281b accent; Noto Sans Thai + PT Serif for Cyrillic display
+   LAYOUT: top cover band with role nav; single column of cards/tables up to 1100px; stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#f6f7fb,#0d1220);--card:light-dark(#fff,#151c30);--ink:light-dark(#141a2b,#e9ecf5);--mute:light-dark(#5b6378,#9aa3ba);--line:light-dark(#dfe3ee,#28304a);--blue:#1d3f9a;--blue2:light-dark(#e8eefc,#1b2747);--red:#d5281b;--ok:light-dark(#137a3a,#5fd38a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans Thai","Noto Sans",system-ui,sans-serif;overflow-x:clip}
+.ru{font-family:"PT Serif","Noto Sans",serif}
+header{background:var(--blue);color:#fff;padding:14px max(4vw,16px);display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-bottom:5px solid var(--red)}
+header .brand{display:flex;gap:10px;align-items:center;margin-right:auto}
+header .logo{font:700 26px/1 "PT Serif",serif;background:#fff;color:var(--blue);border-radius:8px;padding:6px 9px}
+header b{font-size:17px;display:block;line-height:1.2}header small{opacity:.8;font-size:13px}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button{background:transparent;color:#fff;border:1px solid #ffffff55}nav button.on{background:#fff;color:var(--blue)}
+main{max-width:1100px;margin:0 auto;padding:24px max(4vw,16px) 60px}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.15;margin:0 0 6px;text-wrap:balance}h2{font-size:21px;margin:28px 0 10px}h3{font-size:17px;margin:0 0 6px}
+.mute{color:var(--mute)}.small{font-size:13.5px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin:12px 0}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))}
+.tiles{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.tile .v{font-size:clamp(26px,4vw,34px);font-weight:700;line-height:1.1;color:var(--blue)}:root[data-theme=dark] .tile .v{color:#9db6ff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .tile .v{color:#9db6ff}}
+button,.btn{font:inherit;font-size:15px;min-height:42px;padding:8px 16px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--blue);color:#fff;border-color:var(--blue)}button.red{color:var(--red);border-color:var(--red)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #f2b705;outline-offset:2px}
+input,select,textarea{font:inherit;font-size:16px;width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+textarea{min-height:110px}
+label{display:block;font-weight:600;font-size:14.5px;margin:10px 0 4px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1 1 180px}.row>button{flex:0 0 auto}
+.pill{display:inline-block;font-size:12.5px;padding:2px 9px;border-radius:99px;background:var(--blue2);color:var(--ink);white-space:nowrap}
+.pill.red{background:var(--red);color:#fff}.pill.ok{background:var(--ok);color:#fff}
+table{width:100%;border-collapse:collapse;font-size:14.5px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--mute);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:10px;background:var(--blue2);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--blue)}
+.head{font:700 clamp(40px,8vw,72px)/1 "PT Serif",serif;color:var(--blue);margin:4px 0}
+.choice{display:block;width:100%;text-align:left;margin:6px 0}.choice.sel{border:2px solid var(--blue);background:var(--blue2)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#141a2b;color:#fff;padding:10px 18px;border-radius:10px;z-index:9;display:none}
+.note{border-left:4px solid var(--red);padding:8px 12px;background:var(--card);font-size:14px}
+.vid{position:relative;aspect-ratio:16/9;margin:10px 0;max-width:720px}.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:10px}
+.passage{background:var(--blue2);border-radius:10px;padding:12px 14px;margin:8px 0;font-size:17px}.skill{font-size:12.5px;color:var(--mute);font-weight:600}
+.likert{display:flex;gap:6px;flex-wrap:wrap}.likert button{min-width:44px}
+pre,.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+/* ---- login landing ---- */
+.land{display:grid;grid-template-columns:1.15fr 1fr;gap:22px;align-items:stretch;margin:6px 0 20px}
+@media (max-width:760px){.land{grid-template-columns:1fr}}
+.hero{position:relative;overflow:hidden;border-radius:16px;background:linear-gradient(160deg,#1d3f9a 0%,#2c56c4 55%,#6f8fe6 100%);color:#fff;min-height:420px;padding:26px 24px calc(57.5% + 12px);display:flex;flex-direction:column}
+.hero .greet,.hero p{position:relative}.hero svg.city{position:absolute;left:0;bottom:0;width:100%;height:auto}.hero .greet{font:700 clamp(34px,6vw,54px)/1.05 "PT Serif",serif;min-height:1.1em;animation:fadeW 9s infinite}
+.hero p{margin:8px 0 0;opacity:.92;max-width:30em}
+.hero .sky{position:absolute;inset:0;pointer-events:none}
+.hero .flake{position:absolute;top:-20px;color:#fff;opacity:.8;animation:fall linear infinite}
+.hero .lt{position:absolute;font:700 28px/1 "PT Serif",serif;color:#ffffff;opacity:.18;animation:floatL 7s ease-in-out infinite}
+.hero svg.city{margin-top:auto;width:100%;height:auto;display:block}
+.hero .sun{animation:pulse 5s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;position:relative}
+.chips span{background:#ffffff22;border:1px solid #ffffff44;border-radius:99px;padding:3px 11px;font-size:13.5px}
+.lcard{display:flex;flex-direction:column;justify-content:center;margin:0}
+.pwbox{position:relative}.pwbox input{padding-right:46px}
+.pwbox button{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:transparent;border:0;padding:6px 8px;cursor:pointer;color:var(--mute);line-height:0}
+.pwbox button:hover,.pwbox button:focus-visible{color:var(--blue)}
+@keyframes fall{to{transform:translateY(480px) rotate(200deg)}}
+@keyframes floatL{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes fadeW{0%,30%{opacity:1}33%,36%{opacity:0}40%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.hero *{animation:none!important}}
+@media print{header nav,button{display:none}body{background:#fff;color:#000}}
+.dl{display:flex;gap:8px;align-items:flex-start;margin:4px 0}.dl button{padding:2px 9px;font-size:13px;line-height:1.6;flex:none}.tr{color:var(--mute,#667);font-size:14px;margin:0 0 8px 44px}
 </style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<iframe id="app" title="ระบบเรียนภาษารัสเซียออนไลน์"
-  src="https://script.google.com/macros/s/AKfycbxZ9DnJ66byihfFy2HNy9809uWVHSbKeYlFRaOe6SPoDysbDTDLb7FP9Gw5skaKrX3g4A/exec"
-  allow="microphone; autoplay; clipboard-write; fullscreen"></iframe>
-<a id="alt" target="_blank" rel="noopener"
-  href="https://script.google.com/macros/s/AKfycbxZ9DnJ66byihfFy2HNy9809uWVHSbKeYlFRaOe6SPoDysbDTDLb7FP9Gw5skaKrX3g4A/exec">เปิดในหน้าต่างใหม่ ↗</a>
+<header><div class="brand"><span class="logo">Яз</span><div><b>ระบบเรียนภาษารัสเซียออนไลน์</b><small>ศูนย์พัฒนาการเรียนการสอนภาษารัสเซีย โรงเรียนกมลาไสย</small></div></div><nav id="nav"></nav></header>
+<div id="artbank" hidden><span id="art-eye"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span id="art-eyeoff"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.9 17.9A10.4 10.4 0 0 1 12 19C5 19 1 12 1 12a18.5 18.5 0 0 1 5.1-5.9M9.9 5.2A9.6 9.6 0 0 1 12 5c7 0 11 7 11 7a18.6 18.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg></span><div id="art-sky"><div class="sky" aria-hidden="true"><span class="flake" style="left:0%;font-size:10px;animation-duration:7s;animation-delay:-0s">❄</span><span class="flake" style="left:53%;font-size:17px;animation-duration:12s;animation-delay:-3s">❄</span><span class="flake" style="left:6%;font-size:12px;animation-duration:8s;animation-delay:-6s">❄</span><span class="flake" style="left:59%;font-size:19px;animation-duration:13s;animation-delay:-0s">❄</span><span class="flake" style="left:12%;font-size:14px;animation-duration:9s;animation-delay:-3s">❄</span><span class="flake" style="left:65%;font-size:21px;animation-duration:14s;animation-delay:-6s">❄</span><span class="flake" style="left:18%;font-size:16px;animation-duration:10s;animation-delay:-0s">❄</span><span class="flake" style="left:71%;font-size:11px;animation-duration:15s;animation-delay:-3s">❄</span><span class="flake" style="left:24%;font-size:18px;animation-duration:11s;animation-delay:-6s">❄</span><span class="flake" style="left:77%;font-size:13px;animation-duration:7s;animation-delay:-0s">❄</span><span class="flake" style="left:30%;font-size:20px;animation-duration:12s;animation-delay:-3s">❄</span><span class="flake" style="left:83%;font-size:15px;animation-duration:8s;animation-delay:-6s">❄</span><span class="flake" style="left:36%;font-size:10px;animation-duration:13s;animation-delay:-0s">❄</span><span class="flake" style="left:89%;font-size:17px;animation-duration:9s;animation-delay:-3s">❄</span><span class="flake" style="left:42%;font-size:12px;animation-duration:14s;animation-delay:-6s">❄</span><span class="flake" style="left:95%;font-size:19px;animation-duration:10s;animation-delay:-0s">❄</span><span class="flake" style="left:48%;font-size:14px;animation-duration:15s;animation-delay:-3s">❄</span><span class="flake" style="left:1%;font-size:21px;animation-duration:11s;animation-delay:-6s">❄</span><span class="lt" style="left:8%;top:30%;animation-delay:-0s">А</span><span class="lt" style="left:19.5%;top:47%;animation-delay:-0.9s">Б</span><span class="lt" style="left:31%;top:34%;animation-delay:-1.8s">Ж</span><span class="lt" style="left:42.5%;top:51%;animation-delay:-2.7s">Я</span><span class="lt" style="left:54%;top:38%;animation-delay:-3.6s">Ш</span><span class="lt" style="left:65.5%;top:55%;animation-delay:-4.5s">Ё</span><span class="lt" style="left:77%;top:42%;animation-delay:-5.4s">Д</span><span class="lt" style="left:88.5%;top:59%;animation-delay:-6.3s">Ю</span></div></div><div id="art-city"><svg class="city" viewBox="0 0 400 230" role="img" aria-label="ภาพเมืองโดมสไตล์รัสเซียกับต้นเบิร์ช"><circle class="sun" cx="330" cy="60" r="22" fill="#f2c84b" opacity=".9"/><path d="M0 200 Q100 170 200 190 T400 185 V230 H0Z" fill="#ffffff22"/><g transform="translate(22 0)"><rect x="0" y="120" width="7" height="90" fill="#f4f6fb"/><rect x="0" y="140" width="7" height="3" fill="#2a2f3a"/><rect x="0" y="165" width="5" height="3" fill="#2a2f3a"/><rect x="2" y="188" width="5" height="3" fill="#2a2f3a"/><ellipse cx="4" cy="118" rx="22" ry="30" fill="#7fc47a" opacity=".9"/></g><g transform="translate(52 0)"><rect x="0" y="120" width="7" height="90" fill="#f4f6fb"/><rect x="0" y="140" width="7" height="3" fill="#2a2f3a"/><rect x="0" y="165" width="5" height="3" fill="#2a2f3a"/><rect x="2" y="188" width="5" height="3" fill="#2a2f3a"/><ellipse cx="4" cy="118" rx="22" ry="30" fill="#7fc47a" opacity=".9"/></g><g transform="translate(140 0)"><rect x="-17" y="140" width="34" height="70" fill="#e9ecf5"/><rect x="-20" y="136" width="40" height="6" fill="#d5281b"/><path d="M-21 136 C -21 110, -4 106, 0 88 C 4 106, 21 110, 21 136 Z" fill="#d5281b"/><circle cx="0" cy="85" r="4" fill="#f2c84b"/><path d="M-1.5 82 L0 70 L1.5 82Z" fill="#f2c84b"/><rect x="-5" y="154" width="10" height="16" rx="5" fill="#1d3f9a"/></g><g transform="translate(195 0)"><rect x="-23" y="110" width="46" height="100" fill="#e9ecf5"/><rect x="-26" y="106" width="52" height="6" fill="#d5281b"/><path d="M-27 106 C -27 80, -4 76, 0 58 C 4 76, 27 80, 27 106 Z" fill="#f2c84b"/><circle cx="0" cy="55" r="4" fill="#f2c84b"/><path d="M-1.5 52 L0 40 L1.5 52Z" fill="#f2c84b"/><rect x="-5" y="124" width="10" height="16" rx="5" fill="#1d3f9a"/></g><g transform="translate(250 0)"><rect x="-17" y="132" width="34" height="78" fill="#e9ecf5"/><rect x="-20" y="128" width="40" height="6" fill="#d5281b"/><path d="M-21 128 C -21 102, -4 98, 0 80 C 4 98, 21 102, 21 128 Z" fill="#2e9b62"/><circle cx="0" cy="77" r="4" fill="#f2c84b"/><path d="M-1.5 74 L0 62 L1.5 74Z" fill="#f2c84b"/><rect x="-5" y="146" width="10" height="16" rx="5" fill="#1d3f9a"/></g><g transform="translate(298 0)"><rect x="-14" y="152" width="28" height="58" fill="#e9ecf5"/><rect x="-17" y="148" width="34" height="6" fill="#d5281b"/><path d="M-18 148 C -18 122, -4 118, 0 100 C 4 118, 18 122, 18 148 Z" fill="#d5281b"/><circle cx="0" cy="97" r="4" fill="#f2c84b"/><path d="M-1.5 94 L0 82 L1.5 94Z" fill="#f2c84b"/><rect x="-5" y="166" width="10" height="16" rx="5" fill="#1d3f9a"/></g><g transform="translate(352 0)"><rect x="0" y="120" width="7" height="90" fill="#f4f6fb"/><rect x="0" y="140" width="7" height="3" fill="#2a2f3a"/><rect x="0" y="165" width="5" height="3" fill="#2a2f3a"/><rect x="2" y="188" width="5" height="3" fill="#2a2f3a"/><ellipse cx="4" cy="118" rx="22" ry="30" fill="#7fc47a" opacity=".9"/></g><rect x="0" y="208" width="400" height="22" fill="#f4f6fb"/></svg></div></div>
+
+<main id="app"><p class="mute">กำลังโหลด…</p></main>
+<div class="toast" id="toast"></div>
+<script>
+/* แสดงข้อผิดพลาดบนหน้าจอ แทนการค้างที่ "กำลังโหลด…" */
+(function(){
+  const box=m=>{const a=document.getElementById('app');if(!a||!/กำลังโหลด/.test(a.textContent))return;
+    a.innerHTML='<div class="card"><h3>เปิดระบบไม่สำเร็จ</h3><p class="small">ข้อความจากระบบ (ส่งให้ผู้ดูแลได้):</p><pre style="white-space:pre-wrap;background:#f3f4f6;padding:8px;border-radius:6px"></pre><p><button class="pri" onclick="try{sessionStorage.clear()}catch(e){}location.reload()">ออกจากระบบแล้วลองใหม่</button></p></div>';
+    a.querySelector('pre').textContent=String(m).slice(0,800)};
+  window.__bootFail=box;
+  window.addEventListener('error',e=>box((e.message||'error')+(e.lineno?' (บรรทัด '+e.lineno+')':'')));
+  window.addEventListener('unhandledrejection',e=>box(e.reason&&(e.reason.stack||e.reason.message)||e.reason));
+  setTimeout(()=>box('รอนานเกิน 40 วินาที เซิร์ฟเวอร์ไม่ตอบกลับ'),40000);
+})();
+</script>
+<script>
+{
+const $=s=>document.querySelector(s), app=$('#app');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pct=(a,b)=>b?Math.round(a/b*100):0;
+const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
+const sd=a=>{if(a.length<2)return null;const m=avg(a);return Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1))};
+const f1=x=>x==null?'–':(Math.round(x*10)/10).toFixed(1);
+const fdate=t=>t?new Date(t).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'}):'–';
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2600)};
+const ROLE={admin:'ครู/แอดมิน',teacher:'ครู',exec:'ผู้บริหาร',student:'นักเรียน'};
+const KIND={pre:'ก่อนเรียน',post:'หลังเรียน',practice:'ฝึกหัด'};
+const PASS=75;
+const SKILLS=[['lex','Лексика и грамматика','คำศัพท์และไวยากรณ์'],['read','Чтение','การอ่าน'],['listen','Аудирование','การฟัง'],['write','Письмо','การเขียน'],['speak','Говорение','การพูด']];
+const SK_ORDER=Object.fromEntries(SKILLS.map((s,i)=>[s[0],i]));
+const skillName=k=>{const s=SKILLS.find(x=>x[0]===(k||'lex'));return s?s[1]+' · '+s[2]:k};
+const skillOf=t=>{t=String(t||'').toLowerCase();return /лекс|грам|คำศัพท์|ไวยากรณ์|lex|gram/.test(t)?'lex':/чтен|อ่าน|read/.test(t)?'read':/аудир|ฟัง|listen/.test(t)?'listen':/письм|เขียน|writ/.test(t)?'write':/говор|พูด|speak/.test(t)?'speak':null};
+const isOpen=it=>it.type==='write'||it.type==='speak';
+const itemMax=it=>isOpen(it)?(it.max||5):1;
+const normRu=x=>String(x??'').normalize('NFC').replace(/\u0301/g,'').toLowerCase().replace(/ё/g,'е').replace(/[.,!?;:«»"—–-]+/g,' ').replace(/\s+/g,' ').trim();
+const isRight=(it,x)=>it.type==='spell'?(x!=null&&(it.ans||[]).some(v=>normRu(v)===normRu(x))):x===it.a;
+const hasLatin=x=>/[a-z]/i.test(String(x||''));
+function mediaHtml(u){
+  u=String(u||'').trim();
+  if(/^tts:/i.test(u))return`<p><button class="pri" data-act="say" data-arg="${esc(u.slice(4).trim())}">▶ ฟังเสียง</button> <span class="small mute">กดฟังได้หลายครั้ง</span></p>`;
+  let m=u.match(/^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/);
+  if(m)return`<div class="vid"><iframe src="https:\/\/www.youtube.com/embed/${m[1]}" title="วิดีโอ" allow="accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`;
+  m=u.match(/^https:\/\/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]{10,})/);
+  if(m)return`<div class="vid"><iframe src="https:\/\/drive.google.com/file/d/${m[1]}/preview" title="ไฟล์จาก Google Drive" allow="autoplay" allowfullscreen></iframe></div>`;
+  if(/^https:\/\/\S+\.(mp3|m4a|wav|ogg)(\?\S*)?$/i.test(u))return`<audio controls preload="none" src="${esc(u)}" style="width:100%;max-width:520px"></audio>`;
+  if(/^https:\/\/\S+$/.test(u))return`<p><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a></p>`;
+  return'';
+}
+const linkify=s=>esc(s).replace(/https:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+/* อ่านออกเสียงภาษารัสเซีย: ตัดเป็นประโยคสั้น ๆ แล้วเล่นต่อกัน เพราะ Chrome หยุดอ่านข้อความยาวกลางคัน */
+function sayRu(text){
+  try{const ss=window.speechSynthesis;if(!ss)throw 0;ss.cancel();
+    const clean=String(text||'').normalize('NFC').replace(/\u0301/g,'').replace(/[—–]/g,' ').replace(/\s+/g,' ').trim();
+    const parts=clean.split(/(?<=[.!?…:;])\s+/).flatMap(p=>p.length>160?p.split(/,\s+/):[p]).filter(Boolean);
+    const v=ss.getVoices().find(x=>/^ru/i.test(x.lang));
+    parts.forEach(p=>{const u=new SpeechSynthesisUtterance(p);u.lang='ru-RU';if(v)u.voice=v;u.rate=.85;ss.speak(u)});
+    clearInterval(window.__ttsKeep);window.__ttsKeep=setInterval(()=>{if(!ss.speaking)return clearInterval(window.__ttsKeep);ss.pause();ss.resume()},10000);
+  }catch(e){toast('อุปกรณ์นี้เล่นเสียงไม่ได้')}
+}
+function richText(s){
+  return String(s||'').split('\n').map(line=>{const t=line.trim();
+    if(/^(https:\/\/\S+|tts:.+)$/i.test(t))return mediaHtml(t);
+    if(/^[—–]\s*/.test(t)&&t.length>2)return`<div class="dl"><button data-act="say" data-arg="${esc(t.replace(/^[—–]\s*/,''))}" aria-label="ฟังประโยคนี้">▶</button><span class="ru">${linkify(t)}</span></div>`;
+    if(/^~/.test(t))return`<div class="tr">${linkify(t.replace(/^~\s*/,''))}</div>`;
+    if(/^##\s/.test(t))return`<h3 style="margin:14px 0 4px">${linkify(t.replace(/^##\s*/,''))}</h3>`;
+    return linkify(line)+'<br>'}).join('');
+}
+const SURVEY_DEFAULT=['เนื้อหาบทเรียนเข้าใจง่าย','แบบทดสอบสอดคล้องกับเนื้อหา','ระบบใช้งานง่าย','นักเรียนสนใจเรียนภาษารัสเซียมากขึ้น','นักเรียนพึงพอใจต่อระบบโดยรวม'];
+
+/* ---------- data layer: Google Apps Script ---------- */
+const COLS=['users','lessons','quizzes','attempts','views','surveys','settings'];
+const S={};COLS.forEach(c=>S[c]=[]);
+let token=null;try{token=sessionStorage.getItem('ru_tok')}catch{}
+const API='https:\/\/script.google.com/macros/s/AKfycbxZ9DnJ66byihfFy2HNy9809uWVHSbKeYlFRaOe6SPoDysbDTDLb7FP9Gw5skaKrX3g4A/exec';
+const viaGAS=!!(window.google&&google.script&&google.script.run);
+const run=(fn,...args)=>viaGAS?new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(e=>rej(new Error(e&&e.message||e)))[fn](...args))
+  :fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,args:args}),redirect:'follow'})
+    .catch(()=>{throw new Error('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่')})
+    .then(r=>r.text()).then(t=>{let j;try{j=JSON.parse(t)}catch{throw new Error('เซิร์ฟเวอร์ตอบกลับไม่ถูกต้อง (ตรวจว่า Deploy เป็นเวอร์ชันใหม่แล้ว)')}if(j.err!=null)throw new Error(j.err);return j.ok});
+const api=(action,p={})=>run('api',token,action,p).catch(e=>{if(/เข้าสู่ระบบใหม่/.test(e.message)){token=null;me=null;try{sessionStorage.removeItem('ru_tok')}catch{}render()}throw e});
+let needSetup=false;
+async function loadAll(){const d=await api('boot');COLS.forEach(c=>S[c]=d[c]||[]);me=d.me}
+const upsert=(c,o)=>{const i=S[c].findIndex(x=>x.id===o.id);i<0?S[c].push(o):S[c][i]=o;return o};
+async function put(c,o){return upsert(c,await api('put',{c,o}))}
+async function del(c,id){await api('del',{c,id});S[c]=S[c].filter(x=>x.id!==id)}
+const byId=(c,id)=>S[c].find(x=>x.id===id);
+/* ---------- session & routing ---------- */
+let me=null, view='home', arg=null, quizRun=null;
+const go=(v,a=null)=>{view=v;arg=a;render();scrollTo(0,0)};
+const levels=()=>(S.settings.find(s=>s.id==='levels')?.items)||['A1','A2'];
+function navFor(r){
+  const T=levels().map(lv=>['tests','แบบทดสอบ '+lv,lv]);
+  if(r==='student')return[['home','หน้าแรก'],['lessons','บทเรียน'],...T,['myscore','คะแนนของฉัน']];
+  if(r==='exec')return[['report','รายงาน']];
+  const g=S.attempts.filter(a=>a.pending).length;
+  return[['lessons','บทเรียน'],...T,['grade','ตรวจงาน'+(g?` (${g})`:'')],['users','ผู้ใช้'],['report','รายงาน'],['settings','ตั้งค่า']];
+}
+function renderNav(){
+  if(!me){$('#nav').innerHTML='';return}
+  $('#nav').innerHTML=navFor(me.role).map(([v,t,a])=>`<button data-go="${v}"${a?` data-arg="${esc(a)}"`:''} class="${view===v&&(!a||arg===a)?'on':''}">${esc(t)}</button>`).join('')+`<button data-act="logout">ออก (${esc(me.name)})</button>`;
+}
+function render(){
+  renderNav();
+  if(!me)return viewLogin();
+  const V={home:viewStudentHome,lessons:me.role==='student'?viewStudentLessons:viewLessons,lesson:viewLesson,edit:viewEditLesson,quizzes:viewQuizzes,tests:me.role==='student'?viewStudentTests:viewQuizzes,grade:viewGrade,take:viewTake,result:viewResult,myscore:viewMyScore,users:viewUsers,report:viewReport,settings:viewSettings};
+  (V[view]||(me.role==='student'?viewStudentHome:me.role==='exec'?viewReport:viewLessons))();
+}
+
+/* ---------- login ---------- */
+const art=id=>{const e=document.getElementById('art-'+id);return e?e.innerHTML:''};
+function viewLogin(){
+  const empty=needSetup;
+  app.innerHTML=`<div class="land">
+  <section class="hero">${art('sky')}
+   <div class="greet ru" id="greet">Привет!</div>
+   <p style="position:relative">เรียนภาษารัสเซียออนไลน์ ฟัง พูด อ่าน เขียน และฝึกสะกดคำด้วยตัวเอง ตามมาตรฐาน ТРКИ</p>
+   <div class="chips"><span>A1</span><span>A2</span><span>ฟัง</span><span>พูด</span><span>อ่าน</span><span>เขียน</span></div>${art('city')}
+  </section>
+  <div class="card lcard">
+  <h1>${empty?'ตั้งค่าครั้งแรก: สร้างบัญชีครู':'เข้าสู่ระบบ'}</h1>
+  <form id="lf">${empty?`<label for="ln">ชื่อ-สกุลครู</label><input id="ln" required>`:''}
+  <label for="lu">ชื่อผู้ใช้</label><input id="lu" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+  <p class="small mute" style="margin:2px 0 6px">พิมพ์ตัวพิมพ์เล็กหรือใหญ่ก็ได้</p>
+  <label for="lp">รหัสผ่าน</label><div class="pwbox"><input id="lp" type="password" autocomplete="current-password" required><button type="button" id="pwt" aria-label="แสดงรหัสผ่าน" title="แสดงรหัสผ่าน">${art('eye')}</button></div>
+  <p><button class="pri" style="width:100%">${empty?'สร้างบัญชีและเข้าสู่ระบบ':'เข้าสู่ระบบ'}</button></p></form>
+  <p class="small mute">ศูนย์พัฒนาการเรียนการสอนภาษารัสเซีย โรงเรียนกมลาไสย</p></div></div>`;
+  $('#pwt').onclick=()=>{const i=$('#lp'),b=$('#pwt'),show=i.type==='password';i.type=show?'text':'password';b.innerHTML=art(show?'eyeoff':'eye');const t=show?'ซ่อนรหัสผ่าน':'แสดงรหัสผ่าน';b.title=t;b.setAttribute('aria-label',t);i.focus()};
+  const G=['Привет!','Здравствуйте!','Добро пожаловать!'];let gi=0;clearInterval(window.__gt);
+  window.__gt=setInterval(()=>{const g=$('#greet');if(!g)return clearInterval(window.__gt);gi=(gi+1)%G.length;g.textContent=G[gi]},3000);
+  $('#lf').onsubmit=async e=>{e.preventDefault();
+    const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value,btn=e.target.querySelector('button.pri');btn.disabled=true;btn.textContent='กำลังเข้าสู่ระบบ…';
+    try{token=empty?await run('setupAdmin',$('#ln').value.trim(),u,p):await run('login',u,p);needSetup=false;try{sessionStorage.setItem('ru_tok',token)}catch{}await loadAll()}
+    catch(err){btn.disabled=false;btn.textContent='เข้าสู่ระบบ';return toast(err.message)}
+    go(me.role==='student'?'home':me.role==='exec'?'report':'lessons')};
+}
+
+/* ---------- helpers on data ---------- */
+const lessonsSorted=()=>[...S.lessons].sort((a,b)=>(a.level>b.level)-(a.level<b.level)||(a.order||0)-(b.order||0));
+const myAttempts=(u=me.id)=>S.attempts.filter(a=>a.uid===u);
+const tries=(u,lid,kind)=>S.attempts.filter(x=>x.uid===u&&x.lessonId===lid&&x.kind===kind);
+const best=(u,lid,kind)=>{const a=tries(u,lid,kind).filter(x=>!x.pending);return a.length?Math.max(...a.map(x=>pct(x.score,x.total))):null};
+const first=(u,lid,kind)=>{const a=tries(u,lid,kind).filter(x=>!x.pending).sort((x,y)=>x.endedAt-y.endedAt);return a.length?pct(a[0].score,a[0].total):null};
+const viewed=(u,lid)=>S.views.some(v=>v.uid===u&&v.lessonId===lid);
+const done=(u,lid)=>viewed(u,lid)&&(best(u,lid,'post')??-1)>=PASS;
+const openQuiz=(lid,kind)=>S.quizzes.filter(q=>q.lessonId===lid&&q.kind===kind&&q.open).sort((a,b)=>b.created-a.created)[0];
+const surveyItems=()=>(S.settings.find(s=>s.id==='survey')?.items)||SURVEY_DEFAULT;
+
+/* ---------- student ---------- */
+function viewStudentHome(){
+  const L=lessonsSorted().filter(l=>l.published);const d=L.filter(l=>done(me.id,l.id)).length;
+  const nxt=L.find(l=>!done(me.id,l.id));
+  app.innerHTML=`<div class="head ru">Здравствуйте!</div><h1>สวัสดี ${esc(me.name)}</h1>
+  <p class="mute">${esc(me.school)} ${me.room?'· ห้อง '+esc(me.room):''}</p>
+  <div class="tiles"><div class="tile"><div class="v">${d}/${L.length}</div>บทที่ผ่านแล้ว</div>
+  <div class="tile"><div class="v">${pct(d,L.length)}%</div>ความก้าวหน้า<div class="bar"><i style="width:${pct(d,L.length)}%"></i></div></div>
+  <div class="tile"><div class="v">${myAttempts().length}</div>ครั้งที่ทำแบบทดสอบ</div></div>
+  ${nxt?`<div class="card"><span class="pill">${esc(nxt.level)}</span><h2 style="margin-top:8px">เรียนต่อ: ${esc(nxt.title)}</h2><p><button class="pri" data-go="lesson" data-arg="${esc(nxt.id)}">เปิดบทเรียน</button></p></div>`:L.length?'<div class="card"><h2>เรียนครบทุกบทแล้ว เก่งมาก!</h2></div>':''}`;
+}
+function viewStudentLessons(){
+  const L=lessonsSorted().filter(l=>l.published);
+  app.innerHTML=`<h1>บทเรียน</h1><p class="mute">ทำแบบทดสอบก่อนเรียน อ่านบทเรียน แล้วทำแบบทดสอบหลังเรียนให้ได้ ${PASS}% ขึ้นไป</p><div class="grid">${L.map(l=>{
+    const ok=done(me.id,l.id),b=best(me.id,l.id,'post');
+    return`<div class="card"><span class="pill">${esc(l.level)} · บทที่ ${esc(l.order)}</span> ${ok?'<span class="pill ok">ผ่านแล้ว</span>':''}
+    <div class="head ru" style="font-size:40px">${esc(l.headword||'')}</div><h3>${esc(l.title)}</h3>
+    <p class="small mute">หลังเรียนสูงสุด: ${b==null?'ยังไม่ได้ทำ':b+'%'}</p><button class="pri" data-go="lesson" data-arg="${esc(l.id)}">เข้าเรียน</button></div>`}).join('')||'<p>ยังไม่มีบทเรียน</p>'}</div>`;
+}
+function quizBtn(l,kind){
+  const q=openQuiz(l.id,kind);if(!q)return'';
+  const b=best(me.id,l.id,kind),T=tries(me.id,l.id,kind);
+  if(kind!=='practice'&&T.some(x=>x.pending))return`<span class="pill">${KIND[kind]}: ส่งแล้ว รอครูตรวจ</span>`;
+  if(kind==='pre'&&first(me.id,l.id,'pre')!=null)return`<span class="pill">ก่อนเรียน: ได้ ${first(me.id,l.id,'pre')}%</span>`;
+  if(kind==='post'&&b!=null&&b>=PASS)return`<span class="pill ok">หลังเรียน: ผ่านแล้ว ${b}%</span>`;
+  const again=kind==='post'&&b!=null;
+  return`<button class="${kind==='pre'?'':'pri'}" data-go="take" data-arg="${esc(q.id)}">${again?`ทำแบบทดสอบหลังเรียนอีกครั้ง (ครั้งก่อน ${b}%)`:`ทำแบบทดสอบ${KIND[kind]} (${q.items.length} ข้อ)`}</button>`;
+}
+function viewStudentTests(){
+  const lv=arg||levels()[0],L=lessonsSorted().filter(l=>l.published&&l.level===lv);
+  app.innerHTML=`<h1>แบบทดสอบระดับ ${esc(lv)}</h1><p class="mute">แบบทดสอบก่อนเรียนทำได้ 1 ครั้ง แบบทดสอบหลังเรียนต้องได้ ${PASS}% ขึ้นไปจึงผ่าน ถ้ายังไม่ผ่านทำใหม่ได้</p>
+  ${L.map(l=>{const btns=['pre','practice','post'].map(k=>quizBtn(l,k)).join('');return`<div class="card"><span class="pill">${esc(l.level)} · บทที่ ${esc(l.order)}</span> ${done(me.id,l.id)?'<span class="pill ok">ผ่านบทนี้แล้ว</span>':''}<h3 style="margin-top:8px">${esc(l.title)}</h3><div class="row">${btns||'<span class="mute small">ครูยังไม่เปิดแบบทดสอบของบทนี้</span>'}</div></div>`}).join('')||'<p>ยังไม่มีบทเรียนในระดับนี้</p>'}`;
+}
+function viewLesson(){
+  const l=byId('lessons',arg);if(!l)return go('lessons');
+  if(me.role==='student')api('view',{lessonId:l.id}).then(v=>upsert('views',v)).catch(()=>{});
+  const pre=me.role==='student'&&openQuiz(l.id,'pre')&&first(me.id,l.id,'pre')==null;
+  app.innerHTML=`<p><button data-go="lessons">← บทเรียนทั้งหมด</button></p><span class="pill">${esc(l.level)} · บทที่ ${esc(l.order)}</span>
+  <div class="head ru">${esc(l.headword||'')}</div><h1>${esc(l.title)}</h1>
+  ${pre?`<div class="note">แนะนำให้ทำแบบทดสอบก่อนเรียนก่อนอ่านบทเรียน เพื่อวัดพัฒนาการของตัวเอง<p>${quizBtn(l,'pre')}</p></div>`:''}
+  ${l.objectives?`<div class="card"><h3>จุดประสงค์การเรียนรู้</h3><div>${richText(l.objectives)}</div></div>`:''}
+  <div class="card">${richText(l.content)}</div>
+  ${(l.vocab||[]).length?`<h2>คำศัพท์</h2><div class="card"><table class="stack"><thead><tr><th>รัสเซีย</th><th>ความหมาย</th><th></th></tr></thead><tbody>${l.vocab.map((v,i)=>`<tr><td class="ru" style="font-size:19px">${esc(v.ru)}</td><td>${esc(v.th)}</td><td><button data-act="say" data-arg="${esc(v.ru)}" aria-label="ฟังเสียง">ฟัง</button></td></tr>`).join('')}</tbody></table></div>
+  <h2>ฝึกสะกดคำ</h2><div class="card" id="sp"><p class="small mute">กด 🔊 ฟังเสียง ดูความหมาย แล้วพิมพ์คำเป็นอักษรรัสเซียด้วยตัวเอง (ใช้แป้นพิมพ์ภาษารัสเซีย) จากนั้นกด "ตรวจคำตอบ" ฝึกซ้ำได้ไม่จำกัด ไม่นับคะแนน</p>
+  ${l.vocab.map((v,i)=>`<div class="row" style="margin:6px 0;align-items:center"><button data-act="say" data-arg="${esc(v.ru)}" aria-label="ฟังเสียงคำที่ ${i+1}">🔊</button><span style="min-width:160px">${esc(v.th)}</span><input class="ru" data-sp="${i}" style="max-width:240px" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="พิมพ์คำว่า ${esc(v.th)} เป็นภาษารัสเซีย"><span id="spr${i}" class="small"></span></div>`).join('')}
+  <p class="row"><button class="pri" data-act="spcheck" data-arg="${esc(l.id)}">ตรวจคำตอบ</button><button data-act="spclear">ล้างแล้วฝึกใหม่</button><span id="sps" class="small mute"></span></p></div>`:''}
+  ${me.role==='student'?`<div class="card row">${quizBtn(l,'pre')}${quizBtn(l,'practice')}${quizBtn(l,'post')}</div>`:`<p><button data-go="edit" data-arg="${esc(l.id)}">แก้ไขบทเรียน</button></p>`}`;
+}
+function viewTake(){
+  const q=byId('quizzes',arg);if(!q)return go('lessons');
+  if(!quizRun||quizRun.qid!==q.id)quizRun={qid:q.id,ans:Array(q.items.length).fill(null),start:Date.now(),order:q.items.map((_,i)=>i)};
+  const l=byId('lessons',q.lessonId);
+  app.innerHTML=`<span class="pill red">แบบทดสอบ${KIND[q.kind]}</span><h1>${esc(l?.title||'')}</h1><p class="mute">${q.items.length} ข้อ · ข้อเลือกตอบให้เลือกคำตอบที่ถูกต้องที่สุด ข้อสะกดคำให้พิมพ์เป็นอักษรรัสเซีย ข้อเขียนและข้อพูดครูจะเป็นผู้ตรวจ</p>
+  ${quizRun.order.map((ix,n)=>{const it=q.items[ix],an=quizRun.ans[ix];return`<div class="card"><div class="skill ru">${esc(skillName(it.skill))}</div>${it.passage?`<div class="passage ru">${richText(it.passage)}</div>`:''}${it.media?mediaHtml(it.media):''}<h3>${n+1}. <span class="ru">${esc(it.q)}</span></h3>${
+    it.type==='spell'?`<input class="ru" data-ans="${ix}" value="${esc(an||'')}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="คำตอบข้อ ${n+1}" placeholder="พิมพ์เป็นอักษรรัสเซีย"><p class="small" style="color:var(--red)" id="lt${ix}">${hasLatin(an)?'มีตัวอักษรอังกฤษปนอยู่ ให้เปลี่ยนแป้นพิมพ์เป็นภาษารัสเซีย':''}</p>`:
+    it.type==='write'?`<textarea class="ru" data-ans="${ix}" aria-label="คำตอบข้อ ${n+1}" placeholder="พิมพ์คำตอบเป็นภาษารัสเซีย">${esc(an||'')}</textarea>`:
+    it.type==='speak'?`<div class="row"><button data-act="rec" data-arg="${ix}">● อัดเสียงในหน้านี้</button><label class="btn" style="margin:0;font-weight:400">เลือกไฟล์เสียง<input type="file" accept="audio/*" capture data-rec="${ix}" style="display:none"></label></div><p class="small mute" id="rs${ix}">${an?'มีไฟล์เสียงแล้ว: '+esc(an.name):'อัดเสียงตอบด้วยภาษารัสเซีย (ไม่เกิน 2 นาที) ถ้าอัดในหน้านี้ไม่ได้ ให้อัดด้วยแอปอัดเสียงของโทรศัพท์แล้วกดเลือกไฟล์'}</p>`:
+    it.c.map((c,ci)=>`<button class="choice ${an===ci?'sel':''}" data-act="pick" data-arg="${ix}:${ci}"><span class="ru">${esc(c)}</span></button>`).join('')}</div>`}).join('')}
+  <p class="row"><button class="pri" data-act="submit">ส่งคำตอบ</button><span class="mute small" id="cnt">ตอบแล้ว ${answered()}/${q.items.length}</span></p>`;
+}
+const answered=()=>quizRun?quizRun.ans.filter(a=>a!=null&&a!=='').length:0;
+const updCnt=()=>{const c=$('#cnt');if(c)c.textContent=`ตอบแล้ว ${answered()}/${quizRun.ans.length}`};
+async function submitQuiz(){
+  const q=byId('quizzes',quizRun.qid);const miss=quizRun.ans.length-answered();
+  if(miss&&!quizRun.warned){quizRun.warned=1;return toast(`ยังไม่ได้ตอบ ${miss} ข้อ กดส่งอีกครั้งเพื่อยืนยัน`)}
+  toast('กำลังส่งคำตอบ…');const r=await api('submit',{quizId:q.id,answers:quizRun.ans,startedAt:quizRun.start});
+  q.items=r.items;const a=upsert('attempts',r.attempt);
+  quizRun=null;go('result',a.id);
+}
+function viewResult(){
+  const a=byId('attempts',arg),q=a&&byId('quizzes',a.quizId);if(!q)return go('home');
+  const p=pct(a.score,a.total),pre=first(me.id,q.lessonId,'pre');
+  const needSurvey=q.kind==='post'&&!S.surveys.some(s=>s.uid===me.id&&s.lessonId===q.lessonId);
+  const openRes=(it,i)=>{const x=a.answers[i];const ans=it.type==='speak'?(x?'ส่งไฟล์เสียงแล้ว':'ไม่ได้ส่งไฟล์เสียง'):`<span class="ru" style="white-space:pre-wrap">${esc(x||'–')}</span>`;
+    return`ตอบ: ${ans} ${a.pending?'<span class="pill">รอครูตรวจ</span>':`<span class="pill ok">ได้ ${(a.openScores||[])[i]??0}/${itemMax(it)}</span>`}${!a.pending&&a.feedback&&a.feedback[i]?`<br>ความเห็นครู: ${esc(a.feedback[i])}`:''}`};
+  app.innerHTML=a.pending?`<h1>ส่งคำตอบแล้ว</h1><p><span class="pill">รอครูตรวจข้อเขียนและข้อพูด</span> · ส่วนที่ระบบตรวจแล้วได้ ${a.auto??a.score} คะแนน คะแนนเต็มทั้งชุด ${a.total}</p>`:`<h1>ได้ ${a.score}/${a.total} คะแนน (${p}%)</h1>
+  <p>${q.kind==='pre'?'<span class="pill">คะแนนก่อนเรียน</span>':p>=PASS?'<span class="pill ok">ผ่านเกณฑ์</span>':'<span class="pill red">ยังไม่ผ่านเกณฑ์ '+PASS+'%</span>'} ${q.kind==='post'&&pre!=null?` · ก่อนเรียนได้ ${pre}% พัฒนาขึ้น ${p-pre} จุด`:''}</p>
+  ${q.items.map((it,i)=>`<div class="card small"><div class="skill ru">${esc(skillName(it.skill))}</div><b>${i+1}. <span class="ru">${esc(it.q)}</span></b><br>${isOpen(it)?openRes(it,i):`ตอบ: <span class="ru">${esc((it.type==='spell'?a.answers[i]:it.c[a.answers[i]])??'–')}</span> ${isRight(it,a.answers[i])?'<span class="pill ok">ถูก</span>':`<span class="pill red">ผิด</span> เฉลย: <span class="ru">${esc(it.type==='spell'?(it.ans||[])[0]:it.c[it.a])}</span>`}`}</div>`).join('')}
+  ${needSurvey?`<h2>แบบประเมินความพึงพอใจ</h2><div class="card" id="sv">${surveyItems().map((t,i)=>`<div style="margin:10px 0"><div>${i+1}. ${esc(t)}</div><div class="likert">${[5,4,3,2,1].map(v=>`<button data-act="lk" data-arg="${i}:${v}">${v}</button>`).join('')}</div></div>`).join('')}<p class="small mute">5 = มากที่สุด, 1 = น้อยที่สุด</p><button class="pri" data-act="sendsv">ส่งแบบประเมิน</button></div>`:''}
+  <p class="row">${q.kind==='post'&&!a.pending&&p<PASS&&q.open?`<button class="pri" data-go="take" data-arg="${esc(q.id)}">ทบทวนแล้วทำแบบทดสอบหลังเรียนอีกครั้ง</button>`:''}<button data-go="lesson" data-arg="${esc(q.lessonId)}">กลับไปบทเรียน</button></p>`;
+  app._lk=Array(surveyItems().length).fill(null);app._lid=q.lessonId;
+}
+function viewMyScore(){
+  const L=lessonsSorted().filter(l=>l.published);
+  app.innerHTML=`<h1>คะแนนของฉัน</h1><div class="card"><table class="stack"><thead><tr><th>บทเรียน</th><th class="n">ก่อนเรียน</th><th class="n">หลังเรียน (สูงสุด)</th><th class="n">พัฒนาการ</th><th>สถานะ</th></tr></thead><tbody>
+  ${L.map(l=>{const a=first(me.id,l.id,'pre'),b=best(me.id,l.id,'post');return`<tr><td>${esc(l.title)}</td><td class="n">${a??'–'}${a!=null?'%':''}</td><td class="n">${b??'–'}${b!=null?'%':''}</td><td class="n">${a!=null&&b!=null?(b-a>0?'+':'')+(b-a):'–'}</td><td>${done(me.id,l.id)?'<span class="pill ok">ผ่าน</span>':'<span class="pill">กำลังเรียน</span>'}</td></tr>`}).join('')}</tbody></table></div>
+  <h2>ประวัติการทำแบบทดสอบ</h2><div class="card"><table class="stack"><thead><tr><th>วันที่</th><th>บทเรียน</th><th>ประเภท</th><th class="n">คะแนน</th></tr></thead><tbody>${myAttempts().sort((a,b)=>b.endedAt-a.endedAt).map(a=>`<tr><td>${fdate(a.endedAt)}</td><td>${esc(byId('lessons',a.lessonId)?.title||'')}</td><td>${KIND[a.kind]}</td><td class="n">${a.score}/${a.total}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+/* ---------- teacher: lessons & question bank ---------- */
+function viewLessons(){
+  app.innerHTML=`<div class="row"><h1>บทเรียน</h1><button class="pri" data-go="edit" data-arg="new">+ เพิ่มบทเรียน</button></div>
+  <div class="card"><table class="stack"><thead><tr><th>ระดับ</th><th>บทที่</th><th>ชื่อบทเรียน</th><th class="n">คำศัพท์</th><th class="n">แบบฝึกหัด</th><th>สถานะ</th><th></th></tr></thead><tbody>
+  ${lessonsSorted().map(l=>`<tr><td>${esc(l.level)}</td><td>${esc(l.order)}</td><td><b>${esc(l.title)}</b></td><td class="n">${(l.vocab||[]).length}</td><td class="n">${(l.bank||[]).length}</td><td>${l.published?'<span class="pill ok">เผยแพร่</span>':'<span class="pill">ฉบับร่าง</span>'}</td><td><button data-go="edit" data-arg="${esc(l.id)}">แก้ไข</button> <button data-go="lesson" data-arg="${esc(l.id)}">ดู</button></td></tr>`).join('')||'<tr><td colspan="7">ยังไม่มีบทเรียน</td></tr>'}</tbody></table></div>`;
+}
+const vocabText=v=>(v||[]).map(x=>[x.ru,x.th].join(' | ')).join('\n');
+const parseVocab=t=>String(t||'').split('\n').map(r=>r.split('|').map(s=>s.trim())).filter(r=>r[0]).map(r=>({ru:r[0],th:(r.length>2?r[2]:r[1])||''}));
+const SKILL_HEAD={lex:'Лексика и грамматика',read:'Чтение',listen:'Аудирование',write:'Письмо',speak:'Говорение'};
+function bankText(b){let cur=null;return(b||[]).map(x=>{const sk=x.skill||'lex',out=[];if(sk!==cur){cur=sk;out.push('#'+SKILL_HEAD[sk])}
+  if(x.passage)out.push(...String(x.passage).split('\n').map(l=>'> '+l));if(x.media)out.push('@'+x.media);out.push(x.q);
+  if(x.type==='spell')out.push(...(x.ans||[]).map(v=>'='+v));else if(isOpen(x))out.push('!'+(x.max||5));else out.push(...x.c.map((c,i)=>(i===x.a?'*':'')+c));return out.join('\n')}).join('\n\n')}
+function parseBank(t){let cur='lex';const out=[];
+  for(const blk of String(t||'').split(/\n\s*\n/)){const lines=blk.split('\n').map(s=>s.trim()).filter(Boolean);
+    while(lines.length&&lines[0].startsWith('#')){cur=skillOf(lines.shift().slice(1))||cur}
+    const pas=[],rest=[],ans=[];let media='',max=0;
+    for(const ln of lines){if(ln.startsWith('='))ans.push(ln.slice(1).trim());else if(ln.startsWith('>'))pas.push(ln.slice(1).trim());else if(ln.startsWith('@'))media=ln.slice(1).trim();else if(/^!\d+$/.test(ln))max=+ln.slice(1);else rest.push(ln)}
+    if(!rest.length)continue;const [q,...cs]=rest,it={skill:cur,q};if(pas.length)it.passage=pas.join('\n');if(media)it.media=media;
+    if(ans.length){it.q=rest.join(' ');Object.assign(it,{type:'spell',ans})}
+    else if(cs.length>=2){const a=cs.findIndex(c=>c.startsWith('*'));Object.assign(it,{type:'mc',c:cs.map(c=>c.replace(/^\*/,'').trim()),a:a<0?0:a})}
+    else{it.q=rest.join(' ');Object.assign(it,{type:cur==='speak'?'speak':'write',max:max||5})}
+    out.push(it)}
+  return out}
+const bankStat=b=>SKILLS.map(([k])=>[k,(b||[]).filter(x=>(x.skill||'lex')===k).length]).filter(x=>x[1]).map(([k,n])=>SKILL_HEAD[k]+' '+n).join(' · ');
+function viewEditLesson(){
+  const l=arg==='new'?{level:levels()[0],order:S.lessons.length+1,published:false,vocab:[],bank:[]}:byId('lessons',arg);if(!l)return go('lessons');
+  app.innerHTML=`<p><button data-go="lessons">← บทเรียนทั้งหมด</button></p><h1>${l.id?'แก้ไขบทเรียน':'เพิ่มบทเรียน'}</h1>
+  <form id="ef"><div class="card"><div class="row"><div><label for="e1">ระดับ</label><select id="e1">${[...new Set([...levels(),l.level].filter(Boolean))].map(x=>`<option ${l.level===x?'selected':''}>${x}</option>`).join('')}</select></div>
+  <div><label for="e2">บทที่</label><input id="e2" type="number" min="1" value="${esc(l.order)}"></div><div><label for="e3">คำหลัก (รัสเซีย)</label><input id="e3" class="ru" value="${esc(l.headword||'')}"></div></div>
+  <label for="e4">ชื่อบทเรียน</label><input id="e4" required value="${esc(l.title||'')}">
+  <label for="e5">จุดประสงค์การเรียนรู้</label><textarea id="e5" style="min-height:70px">${esc(l.objectives||'')}</textarea>
+  <label for="e6">เนื้อหาบทเรียน</label><p class="small mute" style="margin:0 0 4px">พิมพ์ได้อิสระ วางลิงก์ YouTube หรือ Google Drive ไว้บรรทัดเดียวจะแสดงเป็นคลิป ลิงก์เว็บอื่นกดเปิดได้ ขึ้นบรรทัดด้วย ## เพื่อทำหัวข้อย่อย</p><textarea id="e6" style="min-height:200px">${esc(l.content||'')}</textarea>
+  <label><input type="checkbox" id="e7" style="width:auto" ${l.published?'checked':''}> เผยแพร่ให้นักเรียนเห็น</label></div>
+  <div class="card"><h3>คำศัพท์</h3><p class="small mute">บรรทัดละ 1 คำ: รัสเซีย | ความหมาย (ไม่ต้องใส่คำอ่านภาษาไทย นักเรียนฟังเสียงจากปุ่ม 🔊) ระบบใช้คำศัพท์นี้สร้างแบบฝึกสะกดคำและข้อสอบคำศัพท์อัตโนมัติ</p><textarea id="e8" class="ru" style="min-height:160px" placeholder="привет | สวัสดี (กันเอง)">${esc(vocabText(l.vocab))}</textarea></div>
+  <div class="card"><h3>แบบฝึกหัดประจำบท</h3><details class="small mute"><summary>วิธีเขียนแบบฝึกหัด (กดเพื่อดู)</summary><p>ข้อละ 1 ย่อหน้า เว้นบรรทัดว่างระหว่างข้อ บรรทัดแรกเป็นคำถาม บรรทัดต่อไปเป็นตัวเลือก ใส่ * หน้าตัวเลือกที่ถูก<br>
+บรรทัดที่ขึ้นต้นด้วย # บอกทักษะของข้อถัดไปทั้งหมด: #Лексика и грамматика, #Чтение, #Аудирование, #Письмо, #Говорение<br>
+บรรทัดที่ขึ้นต้นด้วย &gt; คือบทอ่าน (สำหรับ Чтение)<br>
+บรรทัดที่ขึ้นต้นด้วย @ คือสื่อ: ลิงก์ YouTube, ลิงก์ Google Drive หรือ @tts:ข้อความรัสเซีย ให้ระบบอ่านออกเสียง (สำหรับ Аудирование)<br>
+บรรทัดที่ขึ้นต้นด้วย = คือคำตอบของข้อสะกดคำ ให้นักเรียนพิมพ์เอง ระบบตรวจอัตโนมัติ (ไม่สนตัวพิมพ์ใหญ่เล็ก ё/е และเครื่องหมายวรรคตอน) ใส่ได้หลายบรรทัดถ้ามีคำตอบที่ถูกหลายแบบ<br>
+ข้อที่ไม่มีตัวเลือกคือข้อเขียน (Письмо) หรือข้อพูด (Говорение) ครูเป็นผู้ตรวจ ใส่ !5 เพื่อกำหนดคะแนนเต็ม</p></details><textarea id="e9" style="min-height:240px" placeholder="คำว่า &quot;Спасибо&quot; แปลว่าอะไร&#10;*ขอบคุณ&#10;ขอโทษ&#10;สวัสดี&#10;ลาก่อน">${esc(bankText(l.bank))}</textarea><p class="small mute" id="bc"></p></div>
+  <p class="row"><button class="pri">บันทึก</button>${l.id?'<button type="button" class="red" data-act="dellesson">ลบบทเรียน</button>':''}</p></form>`;
+  const cnt=()=>{const b=parseBank($('#e9').value);$('#bc').textContent='อ่านได้ '+b.length+' ข้อ'+(b.length?' ('+bankStat(b)+')':'')};cnt();$('#e9').oninput=cnt;
+  $('#ef').onsubmit=async e=>{e.preventDefault();
+    const o={...l,level:$('#e1').value,order:+$('#e2').value||1,headword:$('#e3').value.trim(),title:$('#e4').value.trim(),objectives:$('#e5').value,content:$('#e6').value,published:$('#e7').checked,vocab:parseVocab($('#e8').value),bank:parseBank($('#e9').value),updated:Date.now()};
+    try{await put('lessons',o);toast('บันทึกแล้ว');go('lessons')}catch(err){toast('บันทึกไม่สำเร็จ: '+err.message)}};
+  app._lid=l.id;
+}
+
+/* ---------- teacher: generate quizzes ---------- */
+function vocabQs(v){
+  if(v.length<4)return[];
+  return v.flatMap(x=>{const o=shuffle(v.filter(y=>y!==x)).slice(0,3);
+    const m=(q,right,wrong)=>{const c=shuffle([right,...wrong]);return{q,c,a:c.indexOf(right),auto:1}};
+    return[m(`คำว่า "${x.ru}" แปลว่าอะไร`,x.th,o.map(y=>y.th)),m(`"${x.th}" ภาษารัสเซียคือคำใด`,x.ru,o.map(y=>y.ru)),{q:`ฟังแล้วพิมพ์คำที่แปลว่า "${x.th}" เป็นอักษรรัสเซีย`,media:'tts:'+x.ru,type:'spell',ans:[x.ru],auto:1}]});
+}
+function viewQuizzes(){
+  const lv=arg||levels()[0],L=lessonsSorted().filter(l=>l.level===lv),ids=new Set(L.map(l=>l.id));
+  app.innerHTML=`<h1>แบบทดสอบระดับ ${esc(lv)}</h1><p class="mute">ระบบสุ่มข้อจากแบบฝึกหัดประจำบท (และคำศัพท์ ถ้าเลือก) และสลับตัวเลือกให้อัตโนมัติ ก่อนเรียนทำได้ 1 ครั้ง หลังเรียนทำใหม่ได้จนกว่าจะได้ ${PASS}%</p>
+  <form id="qf" class="card"><div class="row"><div><label for="q1">บทเรียน</label><select id="q1">${L.map(l=>`<option value="${esc(l.id)}">${esc(l.level)} บทที่ ${esc(l.order)}: ${esc(l.title)}</option>`).join('')}</select></div>
+  <div><label for="q2">ประเภท</label><select id="q2"><option value="pre">ก่อนเรียน (Pre-test)</option><option value="post">หลังเรียน (Post-test)</option><option value="practice">ฝึกหัด (ทำได้ไม่จำกัด)</option></select></div>
+  <div><label for="q3">จำนวนข้อ</label><input id="q3" type="number" min="1" value="10"></div></div>
+  <label>ทักษะที่ใช้ออกข้อสอบ (ตามมาตรฐาน ТРКИ)</label><div class="row" style="gap:4px 16px">${SKILLS.map(([k,ru,th])=>`<label style="flex:0 0 auto;font-weight:400;margin:0"><input type="checkbox" class="qs" value="${k}" style="width:auto" checked> <span class="ru">${ru}</span> (${th})</label>`).join('')}</div>
+  <label><input type="checkbox" id="q5" style="width:auto" checked> เพิ่มข้อสอบคำศัพท์ที่ระบบสร้างเอง</label>
+  <label><input type="checkbox" id="q6" style="width:auto"> หลังเรียน: ใช้ข้อเดียวกับแบบทดสอบก่อนเรียน (เหมาะกับงานวิจัยแบบ pre/post)</label>
+  <p><button class="pri">สร้างและเปิดใช้</button></p><p class="small mute" id="qi"></p></form>
+  <h2>แบบทดสอบระดับ ${esc(lv)} ทั้งหมด</h2><div class="card"><table class="stack"><thead><tr><th>บทเรียน</th><th>ประเภท</th><th class="n">ข้อ</th><th class="n">ผู้ทำ</th><th>สร้างเมื่อ</th><th>สถานะ</th><th></th></tr></thead><tbody>
+  ${S.quizzes.filter(q=>ids.has(q.lessonId)).sort((a,b)=>b.created-a.created).map(q=>`<tr><td>${esc(byId('lessons',q.lessonId)?.title||'(ลบแล้ว)')}</td><td>${KIND[q.kind]}</td><td class="n">${q.items.length}</td><td class="n">${new Set(S.attempts.filter(a=>a.quizId===q.id).map(a=>a.uid)).size}</td><td>${fdate(q.created)}</td><td>${q.open?'<span class="pill ok">เปิด</span>':'<span class="pill">ปิด</span>'}</td><td><button data-act="toggleq" data-arg="${esc(q.id)}">${q.open?'ปิด':'เปิด'}</button> <button data-act="itemq" data-arg="${esc(q.id)}">วิเคราะห์ข้อสอบ</button></td></tr>`).join('')||'<tr><td colspan="7">ยังไม่มีแบบทดสอบ</td></tr>'}</tbody></table></div><div id="ia"></div>`;
+  const info=()=>{const l=byId('lessons',$('#q1').value);if(!l)return;$('#qi').textContent=`แบบฝึกหัด ${(l.bank||[]).length} ข้อ${(l.bank||[]).length?' ('+bankStat(l.bank)+')':''} · ข้อคำศัพท์อัตโนมัติ ${vocabQs(l.vocab||[]).length} ข้อ`};info();$('#q1').onchange=info;
+  $('#qf').onsubmit=async e=>{e.preventDefault();
+    const l=byId('lessons',$('#q1').value);if(!l)return toast('ยังไม่มีบทเรียนในระดับนี้');const kind=$('#q2').value,n=+$('#q3').value||10;
+    let items;const pre=openQuiz(l.id,'pre');
+    if(kind==='post'&&$('#q6').checked&&pre)items=pre.items.map(it=>{if(isOpen(it)||it.type==='spell'||!it.c)return{...it};const c=shuffle(it.c);return{...it,c,a:c.indexOf(it.c[it.a])}});
+    else{const on=new Set([...document.querySelectorAll('.qs:checked')].map(x=>x.value));
+      const pool=[...(l.bank||[]),...($('#q5').checked&&on.has('lex')?vocabQs(l.vocab||[]).map(x=>({...x,skill:'lex',type:x.type||'mc'})):[])].filter(x=>on.has(x.skill||'lex'));
+      if(!pool.length)return toast('ไม่มีแบบฝึกหัดในทักษะที่เลือก');
+      const G=SKILLS.map(([k])=>shuffle(pool.filter(x=>(x.skill||'lex')===k))).filter(g=>g.length),pick=[];
+      while(pick.length<n&&G.some(g=>g.length))for(const g of G){if(g.length&&pick.length<n)pick.push(g.shift())}
+      items=pick.sort((x,y)=>SK_ORDER[x.skill||'lex']-SK_ORDER[y.skill||'lex']).map(it=>{const o={...it,skill:it.skill||'lex',type:it.type||'mc'};if(o.type==='mc'){o.c=shuffle(it.c);o.a=o.c.indexOf(it.c[it.a])}return o})}
+    for(const q of S.quizzes.filter(q=>q.lessonId===l.id&&q.kind===kind&&q.open))await put('quizzes',{...q,open:false});
+    await put('quizzes',{lessonId:l.id,kind,items,open:true,created:Date.now(),by:me.id});
+    toast(`สร้างแบบทดสอบ${KIND[kind]} ${items.length} ข้อแล้ว`);render()};
+}
+function itemAnalysis(qid){
+  const q=byId('quizzes',qid),A=S.attempts.filter(a=>a.quizId===qid);
+  $('#ia').innerHTML=`<h2>วิเคราะห์ข้อสอบ (ค่าความยาก p)</h2><div class="card"><p class="small mute">p = สัดส่วนผู้ตอบถูก (${A.length} ครั้ง) ค่าที่เหมาะสมโดยทั่วไปอยู่ระหว่าง 0.20–0.80</p><table class="stack"><thead><tr><th>ข้อ</th><th>คำถาม</th><th class="n">p</th></tr></thead><tbody>${q.items.map((it,i)=>{const G=A.filter(a=>!a.pending||!isOpen(it)),p=G.length?avg(G.map(a=>isOpen(it)?((a.openScores||[])[i]||0)/itemMax(it):isRight(it,a.answers[i])?1:0)):null;return`<tr><td>${i+1}</td><td class="ru">${esc(it.q)}</td><td class="n">${p==null?'–':p.toFixed(2)}${p!=null&&(p<.2||p>.8)?' ⚑':''}</td></tr>`}).join('')}</tbody></table></div>`;
+  $('#ia').scrollIntoView({behavior:'smooth'});
+}
+
+/* ---------- users ---------- */
+function viewUsers(){
+  const U=[...S.users].sort((a,b)=>(a.role+a.school+a.room+a.username).localeCompare(b.role+b.school+b.room+b.username));
+  app.innerHTML=`<h1>ผู้ใช้</h1><div class="card"><h3>เพิ่มหลายคนพร้อมกัน</h3><p class="small mute">วางจาก Excel ได้ บรรทัดละ 1 คน คั่นด้วยจุลภาคหรือแท็บ: ชื่อผู้ใช้, ชื่อ-สกุล, โรงเรียน, ห้อง, รหัสผ่าน, บทบาท (student / teacher / exec ไม่ใส่ = student)</p>
+  <textarea id="bu" placeholder="s1001, ด.ญ.ตัวอย่าง ใจดี, โรงเรียนกมลาไสย, ม.4/1, 123456"></textarea><p><button class="pri" data-act="bulk">เพิ่มผู้ใช้</button></p></div>
+  <div class="card scroll"><table class="stack"><thead><tr><th>ชื่อผู้ใช้</th><th>ชื่อ</th><th>บทบาท</th><th>โรงเรียน</th><th>ห้อง</th><th>เข้าล่าสุด</th><th></th></tr></thead><tbody>
+  ${U.map(u=>`<tr><td>${esc(u.username)}</td><td>${esc(u.name)}</td><td>${ROLE[u.role]||esc(u.role)}</td><td>${esc(u.school)}</td><td>${esc(u.room)}</td><td>${fdate(u.lastLogin)}</td><td>${u.id!==me.id?`<button data-act="resetpw" data-arg="${esc(u.id)}">ตั้งรหัสใหม่</button> <button class="red" data-act="deluser" data-arg="${esc(u.id)}">ลบ</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
+}
+async function bulkAdd(){
+  const rows=$('#bu').value.split('\n').map(r=>r.split(/\t|,/).map(s=>s.trim())).filter(r=>r[0]&&r[1]);
+  const res=await api('bulkUsers',{rows});res.users.forEach(u=>upsert('users',u));
+  toast(`เพิ่ม ${res.added} คน${res.skipped?` ข้าม ${res.skipped} คน (ชื่อผู้ใช้ซ้ำ)`:''}`);render();
+}
+
+/* ---------- grading (Письмо, Говорение) ---------- */
+const RUBRIC={write:'เกณฑ์แนะนำ 5 คะแนน: ทำตามโจทย์ครบ 2 · ไวยากรณ์ถูกต้อง 1 · คำศัพท์เหมาะสม 1 · สะกดถูกต้อง 1',speak:'เกณฑ์แนะนำ 5 คะแนน: ทำตามโจทย์ครบ 2 · ไวยากรณ์ถูกต้อง 1 · คำศัพท์เหมาะสม 1 · การออกเสียงและความคล่อง 1'};
+function viewGrade(){
+  const P=S.attempts.filter(a=>a.pending).sort((x,y)=>x.endedAt-y.endedAt);
+  app.innerHTML=`<h1>ตรวจงานเขียนและงานพูด</h1><p class="mute">${P.length?`รอตรวจ ${P.length} ชุด เรียงจากที่ส่งก่อน`:'ไม่มีงานรอตรวจ'}</p>
+  ${P.slice(0,30).map(a=>{const q=byId('quizzes',a.quizId),u=byId('users',a.uid),l=byId('lessons',a.lessonId);if(!q)return'';
+    return`<div class="card" data-gid="${esc(a.id)}"><h3>${esc(u?.name||'?')} <span class="mute small">${esc(u?.school||'')} ${esc(u?.room||'')}</span></h3><p class="small mute">${esc(l?.level||'')} · ${esc(l?.title||'')} · แบบทดสอบ${KIND[a.kind]} · ส่งเมื่อ ${fdate(a.endedAt)} · ข้อเลือกตอบได้ ${a.auto??a.score} คะแนน</p>
+    ${q.items.map((it,i)=>{if(!isOpen(it))return'';const x=a.answers[i];return`<div style="border-top:1px solid var(--line);padding-top:10px;margin-top:10px"><div class="skill ru">${esc(skillName(it.skill))}</div><b class="ru">${esc(it.q)}</b>
+      <div style="margin:8px 0">${it.type==='speak'?(x&&x.fileId?`<div class="vid" style="aspect-ratio:auto;height:120px"><iframe src="https:\/\/drive.google.com/file/d/${esc(x.fileId)}/preview" title="เสียงนักเรียน"></iframe></div>`:'<span class="mute">ไม่ได้ส่งไฟล์เสียง</span>'):`<div class="passage ru" style="white-space:pre-wrap">${esc(x||'(ไม่ได้ตอบ)')}</div>`}</div>
+      <p class="small mute">${RUBRIC[it.type]}</p><div class="row"><div style="flex:0 1 140px"><label for="g${esc(a.id)}_${i}">คะแนน (เต็ม ${itemMax(it)})</label><input id="g${esc(a.id)}_${i}" type="number" min="0" max="${itemMax(it)}" step="0.5" data-gi="${i}"></div><div><label for="f${esc(a.id)}_${i}">ความเห็นถึงนักเรียน (ไม่บังคับ)</label><input id="f${esc(a.id)}_${i}" data-fi="${i}"></div></div></div>`}).join('')}
+    <p><button class="pri" data-act="savegrade" data-arg="${esc(a.id)}">บันทึกคะแนน</button></p></div>`}).join('')}${P.length>30?'<p class="mute">แสดง 30 ชุดแรก ตรวจเสร็จแล้วชุดถัดไปจะขึ้นมา</p>':''}`;
+}
+function skillScores(a){const q=byId('quizzes',a.quizId),r={};if(!q||a.pending)return r;
+  q.items.forEach((it,i)=>{const k=it.skill||'lex',m=itemMax(it),e=isOpen(it)?((a.openScores||[])[i]||0):(isRight(it,a.answers[i])?1:0);r[k]=r[k]||[0,0];r[k][0]+=e;r[k][1]+=m});return r}
+
+/* ---------- reports ---------- */
+let rf={school:'',room:''};
+function reportData(){
+  const st=S.users.filter(u=>u.role==='student'&&(!rf.school||u.school===rf.school)&&(!rf.room||u.room===rf.room));
+  const ids=new Set(st.map(u=>u.id)),A=S.attempts.filter(a=>ids.has(a.uid)),L=lessonsSorted().filter(l=>l.published);
+  return{st,ids,A,L};
+}
+function viewReport(){
+  const schools=[...new Set(S.users.filter(u=>u.role==='student').map(u=>u.school))].filter(Boolean).sort();
+  const rooms=[...new Set(S.users.filter(u=>u.role==='student'&&(!rf.school||u.school===rf.school)).map(u=>u.room))].filter(Boolean).sort();
+  const {st,A,L}=reportData(),wk=Date.now()-7*864e5;
+  const active=new Set([...A.filter(a=>a.endedAt>wk).map(a=>a.uid),...S.views.filter(v=>v.lastAt>wk&&st.some(u=>u.id===v.uid)).map(v=>v.uid)]).size;
+  const pairs=[];st.forEach(u=>L.forEach(l=>{const a=first(u.id,l.id,'pre'),b=best(u.id,l.id,'post');if(a!=null&&b!=null)pairs.push([a,b])}));
+  const preA=pairs.map(p=>p[0]),postA=pairs.map(p=>p[1]);
+  const doneN=st.reduce((s,u)=>s+L.filter(l=>done(u.id,l.id)).length,0);
+  const sv=S.surveys.filter(s=>st.some(u=>u.id===s.uid));
+  const bySchool=schools.filter(s=>!rf.school||s===rf.school).map(s=>{const us=st.filter(u=>u.school===s);const d=us.reduce((t,u)=>t+L.filter(l=>done(u.id,l.id)).length,0);const pp=[];us.forEach(u=>L.forEach(l=>{const a=first(u.id,l.id,'pre'),b=best(u.id,l.id,'post');if(a!=null&&b!=null)pp.push(b-a)}));return{s,n:us.length,prog:pct(d,us.length*L.length),gain:avg(pp)}});
+  app.innerHTML=`<div class="row"><h1>รายงานผลการเรียน</h1><button data-act="csv" data-arg="summary">ส่งออกสรุปรายคน (Sheets)</button><button data-act="csv" data-arg="raw">ส่งออกข้อมูลดิบเพื่อวิจัย (Sheets)</button><button data-act="exec">ข้อความรายงานผู้บริหาร</button></div>
+  <div class="row"><div><label for="r1">โรงเรียน</label><select id="r1"><option value="">ทุกโรงเรียน</option>${schools.map(s=>`<option ${rf.school===s?'selected':''}>${esc(s)}</option>`).join('')}</select></div>
+  <div><label for="r2">ห้อง</label><select id="r2"><option value="">ทุกห้อง</option>${rooms.map(s=>`<option ${rf.room===s?'selected':''}>${esc(s)}</option>`).join('')}</select></div></div>
+  <div class="tiles" style="margin-top:14px"><div class="tile"><div class="v">${st.length}</div>นักเรียน</div><div class="tile"><div class="v">${active}</div>ใช้งานใน 7 วัน</div>
+  <div class="tile"><div class="v">${pct(doneN,st.length*L.length)}%</div>ความก้าวหน้าเฉลี่ย</div>
+  <div class="tile"><div class="v">${f1(avg(preA))} → ${f1(avg(postA))}</div>คะแนนเฉลี่ย ก่อน → หลังเรียน (%)</div>
+  <div class="tile"><div class="v">${pairs.length?(avg(postA)-avg(preA)>0?'+':'')+f1(avg(postA)-avg(preA)):'–'}</div>พัฒนาการเฉลี่ย (จุด) จาก ${pairs.length} คู่</div></div>
+  ${bySchool.length>1?`<h2>รายโรงเรียน</h2><div class="card"><table class="stack"><thead><tr><th>โรงเรียน</th><th class="n">นักเรียน</th><th>ความก้าวหน้า</th><th class="n">พัฒนาการเฉลี่ย</th></tr></thead><tbody>${bySchool.map(b=>`<tr><td>${esc(b.s)}</td><td class="n">${b.n}</td><td><div class="bar"><i style="width:${b.prog}%"></i></div><span class="small">${b.prog}%</span></td><td class="n">${b.gain==null?'–':(b.gain>0?'+':'')+f1(b.gain)}</td></tr>`).join('')}</tbody></table></div>`:''}
+  <h2>รายบทเรียน</h2><div class="card scroll"><table class="stack"><thead><tr><th>บทเรียน</th><th class="n">เข้าเรียน</th><th class="n">ก่อนเรียน x̄ (S.D.)</th><th class="n">หลังเรียน x̄ (S.D.)</th><th class="n">ผ่านเกณฑ์</th></tr></thead><tbody>
+  ${L.map(l=>{const a=st.map(u=>first(u.id,l.id,'pre')).filter(x=>x!=null),b=st.map(u=>best(u.id,l.id,'post')).filter(x=>x!=null);return`<tr><td>${esc(l.level)} · ${esc(l.title)}</td><td class="n">${st.filter(u=>viewed(u.id,l.id)).length}</td><td class="n">${f1(avg(a))} (${f1(sd(a))})</td><td class="n">${f1(avg(b))} (${f1(sd(b))})</td><td class="n">${st.filter(u=>done(u.id,l.id)).length}/${st.length}</td></tr>`}).join('')}</tbody></table></div>
+  <h2>ผลตามทักษะ ТРКИ</h2><div class="card scroll"><table class="stack"><thead><tr><th>ทักษะ</th><th class="n">ก่อนเรียน (%)</th><th class="n">หลังเรียน (%)</th><th class="n">พัฒนาการ</th></tr></thead><tbody>${(()=>{const sum={pre:{},post:{}};A.forEach(a=>{if(a.kind==='practice')return;const r=skillScores(a);for(const k in r){const t=sum[a.kind][k]=sum[a.kind][k]||[0,0];t[0]+=r[k][0];t[1]+=r[k][1]}});
+    return SKILLS.map(([k,ru,th])=>{const a=sum.pre[k],b=sum.post[k];if(!a&&!b)return'';const pa=a?a[0]/a[1]*100:null,pb=b?b[0]/b[1]*100:null;return`<tr><td><span class="ru">${ru}</span> · ${th}</td><td class="n">${f1(pa)}</td><td class="n">${f1(pb)}</td><td class="n">${pa!=null&&pb!=null?(pb-pa>0?'+':'')+f1(pb-pa):'–'}</td></tr>`}).join('')||'<tr><td colspan="4">ยังไม่มีข้อมูล</td></tr>'})()}</tbody></table><p class="small mute">คิดจากคะแนนรวมของทุกข้อในทักษะนั้น ไม่รวมงานที่รอครูตรวจ</p></div>
+  <h2>ความพึงพอใจ (${sv.length} คน)</h2><div class="card"><table class="stack"><thead><tr><th>รายการ</th><th class="n">x̄</th><th class="n">S.D.</th><th>ระดับ</th></tr></thead><tbody>${surveyItems().map((t,i)=>{const v=sv.map(s=>s.r[i]).filter(x=>x!=null),m=avg(v);return`<tr><td>${esc(t)}</td><td class="n">${m==null?'–':m.toFixed(2)}</td><td class="n">${sd(v)==null?'–':sd(v).toFixed(2)}</td><td>${m==null?'–':m>=4.51?'มากที่สุด':m>=3.51?'มาก':m>=2.51?'ปานกลาง':m>=1.51?'น้อย':'น้อยที่สุด'}</td></tr>`}).join('')}</tbody></table></div>
+  <h2>รายนักเรียน</h2><div class="card scroll"><table class="stack"><thead><tr><th>ชื่อ</th><th>โรงเรียน</th><th>ห้อง</th><th>ความก้าวหน้า</th><th class="n">หลังเรียนเฉลี่ย</th><th>เข้าล่าสุด</th></tr></thead><tbody>
+  ${st.slice(0,300).map(u=>{const d=L.filter(l=>done(u.id,l.id)).length,b=L.map(l=>best(u.id,l.id,'post')).filter(x=>x!=null);return`<tr><td>${esc(u.name)}</td><td>${esc(u.school)}</td><td>${esc(u.room)}</td><td><div class="bar"><i style="width:${pct(d,L.length)}%"></i></div><span class="small">${d}/${L.length} บท</span></td><td class="n">${f1(avg(b))}</td><td>${fdate(u.lastLogin)}</td></tr>`}).join('')}</tbody></table>${st.length>300?'<p class="small mute">แสดง 300 คนแรก ใช้ตัวกรองหรือส่งออกเป็น Sheets เพื่อดูทั้งหมด</p>':''}</div><div id="ex"></div>`;
+  $('#r1').onchange=e=>{rf={school:e.target.value,room:''};render()};$('#r2').onchange=e=>{rf.room=e.target.value;render()};
+}
+const csvCell=v=>{v=String(v??'');return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+const toCsv=rows=>'﻿'+rows.map(r=>r.map(csvCell).join(',')).join('\n');
+async function exportCsv(kind){
+  const {st,A,L}=reportData();let rows,name;
+  if(kind==='raw'){rows=[['attempt_id','username','school','room','lesson','level','kind','score','total','percent','started','ended','seconds','status',...SKILLS.map(s=>s[0]+'_percent')]];
+    A.forEach(a=>{const u=byId('users',a.uid),l=byId('lessons',a.lessonId);rows.push([a.id,u?.username,u?.school,u?.room,l?.title,l?.level,a.kind,a.score,a.total,pct(a.score,a.total),new Date(a.startedAt).toISOString(),new Date(a.endedAt).toISOString(),Math.round((a.endedAt-a.startedAt)/1000),a.pending?'pending':'graded',...(r=>SKILLS.map(([k])=>r[k]?Math.round(r[k][0]/r[k][1]*1000)/10:''))(skillScores(a))])});name='attempts_raw.csv'}
+  else{rows=[['username','name','school','room',...L.flatMap(l=>[l.title+' ก่อน',l.title+' หลัง']),'lessons_passed']];
+    st.forEach(u=>rows.push([u.username,u.name,u.school,u.room,...L.flatMap(l=>[first(u.id,l.id,'pre')??'',best(u.id,l.id,'post')??'']),L.filter(l=>done(u.id,l.id)).length]));name='summary_by_student.csv'}
+  toast('กำลังสร้างแผ่นงานรายงาน…');
+  try{const url=await api('exportSheet',{name:name.replace('.csv',''),rows:rows.map(r=>r.map(v=>String(v??'')))});
+    $('#ex').innerHTML=`<div class="card"><h3>สร้างแผ่นงานรายงานแล้ว</h3><p><a href="${esc(url)}" target="_blank" rel="noopener">เปิดใน Google Sheets</a> แล้วเลือก ไฟล์ › ดาวน์โหลด เป็น .xlsx หรือ .csv</p></div>`;$('#ex').scrollIntoView({behavior:'smooth'})}
+  catch(err){toast(err.message)}
+}
+function execText(){
+  const {st,A,L}=reportData();const pairs=[];st.forEach(u=>L.forEach(l=>{const a=first(u.id,l.id,'pre'),b=best(u.id,l.id,'post');if(a!=null&&b!=null)pairs.push([a,b])}));
+  const pre=avg(pairs.map(p=>p[0])),post=avg(pairs.map(p=>p[1]));const doneN=st.reduce((s,u)=>s+L.filter(l=>done(u.id,l.id)).length,0);
+  const t=`รายงานผลการเรียนภาษารัสเซียออนไลน์\nข้อมูล ณ วันที่ ${new Date().toLocaleDateString('th-TH',{dateStyle:'long'})}\nขอบเขต: ${rf.school||'ทุกโรงเรียน'}${rf.room?' ห้อง '+rf.room:''}\n\n1. จำนวนนักเรียน ${st.length} คน บทเรียนที่เปิดสอน ${L.length} บท\n2. ทำแบบทดสอบรวม ${A.length} ครั้ง\n3. ความก้าวหน้าเฉลี่ย ${pct(doneN,st.length*L.length)}% ของบทเรียนทั้งหมด\n4. คะแนนเฉลี่ยก่อนเรียน ${f1(pre)}% หลังเรียน ${f1(post)}% (จากข้อมูล ${pairs.length} คู่)\n5. นักเรียนมีคะแนนหลังเรียนสูงกว่าก่อนเรียน ${pairs.filter(p=>p[1]>p[0]).length} คู่ จาก ${pairs.length} คู่\n\nลงชื่อ ${me.name}\n${ROLE[me.role]}`;
+  $('#ex').innerHTML=`<h2>ข้อความรายงานผู้บริหาร</h2><div class="card"><pre style="white-space:pre-wrap;font:inherit">${esc(t)}</pre><button class="pri" data-act="copyex">คัดลอก</button></div>`;app._ex=t;$('#ex').scrollIntoView({behavior:'smooth'});
+}
+
+/* ---------- settings ---------- */
+function viewSettings(){
+  const sample=COLS.reduce((s,c)=>s+S[c].filter(x=>x.sample).length,0);
+  app.innerHTML=`<h1>ตั้งค่า</h1><div class="card"><h3>ระดับของบทเรียนและแบบทดสอบ</h3><p class="small mute">บรรทัดละ 1 ระดับ เรียงตามลำดับ เช่น A1, A2, B1 แต่ละระดับจะมีเมนูแบบทดสอบของตัวเอง</p><textarea id="lv1" style="min-height:90px">${esc(levels().join('\n'))}</textarea><p><button class="pri" data-act="savelv">บันทึก</button></p></div><div class="card"><h3>นำเข้าบทเรียน</h3><p class="small mute">วางชุดบทเรียน (ไฟล์ที่ขึ้นต้นด้วย [ หรือ {) แล้วกดนำเข้า บทที่มีระดับและเลขบทตรงกับบทเดิมจะถูกแทนที่ บทใหม่จะยังไม่เผยแพร่จนกว่าครูจะติ๊กเผยแพร่</p><textarea id="imp" class="ru" style="min-height:120px" placeholder='[{"level":"A1","order":1,"title":"…"}]'></textarea><p><button class="pri" data-act="import">นำเข้า</button> <span class="small mute" id="impst"></span></p></div><div class="card"><h3>แบบประเมินความพึงพอใจ (หลังทำแบบทดสอบหลังเรียน)</h3><p class="small mute">บรรทัดละ 1 ข้อ มาตราส่วน 5 ระดับ</p><textarea id="sv1">${esc(surveyItems().join('\n'))}</textarea><p><button class="pri" data-act="savesv">บันทึก</button></p></div>
+  <div class="card"><h3>ข้อมูลตัวอย่าง</h3><p>มีข้อมูลตัวอย่าง ${sample} รายการ (บัญชีนักเรียนตัวอย่าง คะแนนตัวอย่าง) ลบก่อนเริ่มใช้จริง บทเรียนตัวอย่างจะถูกเก็บไว้</p><button class="red" data-act="clearsample" ${sample?'':'disabled'}>ลบข้อมูลตัวอย่าง</button></div>
+  <div class="card"><h3>เปลี่ยนรหัสผ่านของฉัน</h3><div class="row"><input id="np" type="password" placeholder="รหัสผ่านใหม่" aria-label="รหัสผ่านใหม่"><button data-act="mypw">บันทึก</button></div></div>`;
+}
+
+/* ---------- events ---------- */
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.ans!=null&&quizRun){quizRun.ans[+t.dataset.ans]=t.value;quizRun.warned=0;updCnt();const w=$('#lt'+t.dataset.ans);if(w)w.textContent=hasLatin(t.value)?'มีตัวอักษรอังกฤษปนอยู่ ให้เปลี่ยนแป้นพิมพ์เป็นภาษารัสเซีย':''}});
+const MAXB=15e6;
+function setAudio(ix,blob,name){if(blob.size>MAXB)return toast('ไฟล์เสียงใหญ่เกิน 15 MB กรุณาอัดให้สั้นลง');
+  const r=new FileReader();r.onload=()=>{quizRun.ans[ix]={name,mime:blob.type||'audio/webm',data:String(r.result).split(',')[1]};quizRun.warned=0;const s=$('#rs'+ix);if(s)s.textContent='มีไฟล์เสียงแล้ว: '+name;updCnt()};r.readAsDataURL(blob)}
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.rec!=null&&quizRun&&t.files[0])setAudio(+t.dataset.rec,t.files[0],t.files[0].name)});
+let rec=null;
+async function recAudio(ix,btn){
+  if(rec){rec.stop();return}
+  try{const st=await navigator.mediaDevices.getUserMedia({audio:true});const ch=[];rec=new MediaRecorder(st);
+    rec.ondataavailable=e=>ch.push(e.data);rec.onstop=()=>{st.getTracks().forEach(t=>t.stop());const bl=new Blob(ch,{type:rec.mimeType||'audio/webm'});rec=null;btn.textContent='● อัดเสียงใหม่';setAudio(ix,bl,'บันทึกเสียง.'+((bl.type.match(/mp4|ogg|webm/)||['webm'])[0]==='mp4'?'m4a':(bl.type.match(/ogg|webm/)||['webm'])[0]))};
+    rec.start();btn.textContent='■ หยุดอัด';const s=$('#rs'+ix);if(s)s.textContent='กำลังอัดเสียง… กด "หยุดอัด" เมื่อพูดจบ';
+    setTimeout(()=>{if(rec)rec.stop()},120000)}
+  catch(err){rec=null;toast('อัดเสียงในหน้านี้ไม่ได้ ให้อัดด้วยแอปอัดเสียงแล้วกด "เลือกไฟล์เสียง"')}
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-go],[data-act]');if(!b)return;
+  if(b.dataset.go){if(b.dataset.go!=='take')quizRun=null;return go(b.dataset.go,b.dataset.arg)}
+  const a=b.dataset.arg;
+  try{switch(b.dataset.act){
+    case'logout':me=null;try{sessionStorage.removeItem('ru_tok')}catch{}token=null;needSetup=false;go('home');break;
+    case'spcheck':{const l=byId('lessons',a);let ok=0;(l.vocab||[]).forEach((v,i)=>{const x=$(`[data-sp="${i}"]`).value,r=$('#spr'+i);if(!x.trim()){r.textContent='';return}
+      if(normRu(x)===normRu(v.ru)){ok++;r.innerHTML='<span class="pill ok">ถูก</span>'}else r.innerHTML=`<span class="pill red">ยังไม่ถูก</span> ${hasLatin(x)?'มีตัวอักษรอังกฤษปน ':''}ที่ถูกคือ <b class="ru">${esc(v.ru)}</b>`});
+      $('#sps').textContent=`ถูก ${ok}/${l.vocab.length} คำ`;break}
+    case'spclear':document.querySelectorAll('[data-sp]').forEach(x=>x.value='');document.querySelectorAll('[id^=spr]').forEach(x=>x.textContent='');$('#sps').textContent='';break;
+    case'say':sayRu(a);break;
+    case'pick':{const[i,c]=a.split(':').map(Number);quizRun.ans[i]=c;quizRun.warned=0;b.parentElement.querySelectorAll('.choice').forEach(x=>x.classList.toggle('sel',x===b));updCnt();break}
+    case'submit':b.disabled=true;await submitQuiz().finally(()=>b.disabled=false);break;
+    case'lk':{const[i,v]=a.split(':').map(Number);app._lk[i]=v;b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('pri',x===b));break}
+    case'sendsv':if(app._lk.some(x=>x==null))return toast('กรุณาตอบให้ครบทุกข้อ');upsert('surveys',await api('survey',{lessonId:app._lid,r:app._lk}));toast('ขอบคุณสำหรับการประเมิน');$('#sv').innerHTML='<p>ส่งแบบประเมินแล้ว ขอบคุณครับ/ค่ะ</p>';break;
+    case'dellesson':if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='กดอีกครั้งเพื่อยืนยันการลบ';return}await del('lessons',app._lid);go('lessons');break;
+    case'toggleq':{const q=byId('quizzes',a);if(!q.open)for(const o of S.quizzes.filter(o=>o.lessonId===q.lessonId&&o.kind===q.kind&&o.open))await put('quizzes',{...o,open:false});await put('quizzes',{...q,open:!q.open});render();break}
+    case'itemq':itemAnalysis(a);break;
+    case'bulk':b.disabled=true;await bulkAdd();break;
+    case'deluser':if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='ยืนยันลบ';return}await del('users',a);render();break;
+    case'resetpw':{const u=byId('users',a);const p=await api('resetpw',{id:a});b.outerHTML=`<b>รหัสใหม่: ${esc(p)}</b>`;toast(`รหัสใหม่ของ ${u.username}: ${p}`);break}
+    case'csv':await exportCsv(a);break;
+    case'exec':execText();break;
+    case'copyex':await navigator.clipboard.writeText(app._ex).then(()=>toast('คัดลอกแล้ว'),()=>toast('คัดลอกไม่ได้ เลือกข้อความแล้วคัดลอกเอง'));break;
+    case'savelv':{const it=$('#lv1').value.split('\n').map(s=>s.trim()).filter(Boolean);if(!it.length)return toast('ต้องมีอย่างน้อย 1 ระดับ');await put('settings',{id:'levels',items:it});toast('บันทึกแล้ว');render();break}
+    case'savesv':await put('settings',{id:'survey',items:$('#sv1').value.split('\n').map(s=>s.trim()).filter(Boolean)});toast('บันทึกแล้ว');break;
+    case'clearsample':if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='กดอีกครั้งเพื่อยืนยัน';return}
+      await api('clearSample');await loadAll();toast('ลบข้อมูลตัวอย่างแล้ว');render();break;
+    case'rec':await recAudio(+a,b);break;
+    case'savegrade':{const card=b.closest('[data-gid]'),sc={},fb={};let miss=0;
+      card.querySelectorAll('[data-gi]').forEach(x=>{if(x.value==='')miss++;else sc[x.dataset.gi]=+x.value});
+      card.querySelectorAll('[data-fi]').forEach(x=>{if(x.value.trim())fb[x.dataset.fi]=x.value.trim()});
+      if(miss)return toast('ใส่คะแนนให้ครบทุกข้อก่อนบันทึก');b.disabled=true;
+      upsert('attempts',await api('grade',{id:a,scores:sc,feedback:fb}));toast('บันทึกคะแนนแล้ว');render();break}
+    case'import':{let d;try{d=JSON.parse($('#imp').value)}catch(err){return toast('รูปแบบข้อมูลไม่ถูกต้อง ตรวจว่าคัดลอกมาครบทั้งไฟล์')}
+      const list=Array.isArray(d)?d:(d.lessons||[]);if(!list.length)return toast('ไม่พบบทเรียนในข้อมูล');b.disabled=true;let n=0;
+      for(const x of list){const old=S.lessons.find(l=>l.level===x.level&&+l.order===+x.order);
+        const o={...(old||{}),level:String(x.level||'A1'),order:+x.order||1,headword:x.headword||'',title:x.title||'(ไม่มีชื่อ)',objectives:x.objectives||'',content:x.content||'',
+          published:old?old.published:!!x.published,vocab:x.vocab||parseVocab(x.vocabText||''),bank:x.bank||parseBank(x.exercises||''),updated:Date.now()};
+        await put('lessons',o);n++;$('#impst').textContent=`นำเข้าแล้ว ${n}/${list.length} บท`}
+      const lv=[...new Set([...levels(),...list.map(x=>String(x.level||'A1'))])];if(lv.length!==levels().length)await put('settings',{id:'levels',items:lv});
+      toast(`นำเข้า ${n} บทเรียนแล้ว`);go('lessons');break}
+    case'mypw':{const p=$('#np').value;if(p.length<4)return toast('รหัสผ่านอย่างน้อย 4 ตัว');await api('mypw',{pw:p});$('#np').value='';toast('เปลี่ยนรหัสผ่านแล้ว');break}
+  }}catch(err){toast('ทำรายการไม่สำเร็จ: '+(err?.message||err))}
+});
+
+/* ---------- start ---------- */
+(async()=>{
+  try{if(token){await loadAll()}else{needSetup=await run('needsSetup')}}
+  catch(e){console.error(e);token=null;me=null;try{sessionStorage.removeItem('ru_tok')}catch{}try{needSetup=await run('needsSetup')}catch(e2){return window.__bootFail(e2.message||e2)}}
+  try{render()}catch(e){window.__bootFail(e.stack||e.message||e)}
+})();
+}
+</script>
 </body>
 </html>
