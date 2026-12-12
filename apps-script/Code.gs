@@ -210,10 +210,11 @@ function api(token, action, p) {
       });
     }
     case 'uploadMedia': return uploadMedia_(me, p);
+    case 'schoolToggle': if (!teacher) throw new Error('ใช้ได้เฉพาะครู'); return schoolToggle_(me, p);
     case 'suspend': return withLock_(() => {
-      if (!admin) throw new Error('ระงับบัญชีได้เฉพาะแอดมิน (เจ้าของระบบ)');
       if (p.id === me.id) throw new Error('ระงับบัญชีตัวเองไม่ได้');
       const u = readAll_('users').find(x => x.id === p.id); if (!u) throw new Error('ไม่พบผู้ใช้');
+      if (!ownStudent(u)) throw new Error('ครูระงับได้เฉพาะนักเรียนในโรงเรียนของตัวเอง');
       u.suspended = !!p.on; u.suspendedAt = p.on ? Date.now() : null; put_('users', u); return safeUser_(u);
     });
     case 'del':
@@ -256,8 +257,43 @@ function api(token, action, p) {
   throw new Error('ไม่รู้จักคำสั่ง ' + action);
 }
 
+/* การเปิด/ปิดบทเรียนและแบบทดสอบรายโรงเรียน (ครูตั้งได้เฉพาะโรงเรียนตัวเอง)
+   เก็บใน settings id = sch_<โรงเรียน> รูปแบบ { lessons: {id: true/false}, quizzes: {id: true/false} } ไม่มีค่า = ใช้ค่าของแอดมิน */
+function schoolOv_(school, settings) {
+  const s = (settings || readAll_('settings')).find(x => x.id === 'sch_' + school);
+  return { lessons: (s && s.lessons) || {}, quizzes: (s && s.quizzes) || {} };
+}
+function applyOv_(school, lessons, quizzes, settings) {
+  if (!school) return;
+  const ov = schoolOv_(school, settings);
+  lessons.forEach(l => { if (ov.lessons[l.id] != null) { l.globalPublished = !!l.published; l.published = !!ov.lessons[l.id]; } });
+  quizzes.forEach(q => { if (ov.quizzes[q.id] != null) { q.globalOpen = !!q.open; q.open = !!ov.quizzes[q.id]; } });
+}
+function schoolToggle_(me, p) {
+  if (!me.school) throw new Error('บัญชีครูยังไม่มีชื่อโรงเรียน ให้แอดมินใส่ชื่อโรงเรียนก่อน');
+  return withLock_(() => {
+    const settings = readAll_('settings'), id = 'sch_' + me.school;
+    const rec = settings.find(x => x.id === id) || { id: id, lessons: {}, quizzes: {} };
+    rec.lessons = rec.lessons || {}; rec.quizzes = rec.quizzes || {};
+    const on = !!p.on;
+    if (p.kind === 'lesson') {
+      if (!readAll_('lessons').some(l => l.id === p.id)) throw new Error('ไม่พบบทเรียน');
+      rec.lessons[p.id] = on;
+    } else if (p.kind === 'quiz') {
+      const quizzes = readAll_('quizzes'), q = quizzes.find(x => x.id === p.id);
+      if (!q) throw new Error('ไม่พบแบบทดสอบ');
+      if (on) quizzes.filter(o => o.id !== q.id && o.lessonId === q.lessonId && o.kind === q.kind).forEach(o => {
+        const eff = rec.quizzes[o.id] != null ? rec.quizzes[o.id] : !!o.open; if (eff) rec.quizzes[o.id] = false;
+      });
+      rec.quizzes[p.id] = on;
+    } else throw new Error('ไม่รู้จักรายการ');
+    rec.by = me.name; rec.at = Date.now();
+    return put_('settings', rec);
+  });
+}
 function boot_(me, reader) {
   const lessons = readAll_('lessons'), quizzes = readAll_('quizzes'), settings = readAll_('settings');
+  if (me.role === 'teacher' || me.role === 'student') applyOv_(me.school, lessons, quizzes, settings);
   if (me.role === 'admin' || me.role === 'exec') {
     return { me: safeUser_(me), users: readAll_('users').map(safeUser_), lessons, quizzes, attempts: readAll_('attempts'), views: readAll_('views'),
       surveys: me.role === 'admin' ? readAll_('surveys') : [], settings };
@@ -340,6 +376,7 @@ function saveAudio_(me, q, i, x) {
 function submit_(me, p) {
   return withLock_(() => {
     const q = readAll_('quizzes').find(x => x.id === p.quizId);
+    if (q) applyOv_(me.school, [], [q]);
     if (!q || !q.open) throw new Error('แบบทดสอบนี้ปิดแล้ว');
     const mine = readAll_('attempts').filter(a => a.uid === me.id && a.lessonId === q.lessonId && a.kind === q.kind);
     // ก่อนเรียน: ทำได้ 1 ครั้ง / หลังเรียน: ทำใหม่ได้จนกว่าจะผ่านเกณฑ์ / ฝึกหัด: ไม่จำกัด
