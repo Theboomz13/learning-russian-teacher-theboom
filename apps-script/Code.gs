@@ -218,6 +218,7 @@ function api(token, action, p) {
       if (teacher && (p.c === 'lessons' || p.c === 'quizzes')) throw new Error('แก้ไขบทเรียนและแบบทดสอบได้เฉพาะแอดมิน');
       return withLock_(() => {
         const o = p.o;
+        if (p.c === 'lessons') { o.release = release_(o); o.published = o.release === 'all'; }
         if (p.c === 'users' && teacher) {
           const old = readAll_('users').find(x => x.id === o.id);
           if (old && !ownStudent(old)) throw new Error('แก้ไขได้เฉพาะนักเรียนในโรงเรียนของตัวเอง');
@@ -284,11 +285,20 @@ function schoolOv_(school, settings) {
   const s = schoolRec_(school, settings || readAll_('settings'));
   return { lessons: (s && s.lessons) || {}, quizzes: (s && s.quizzes) || {} };
 }
+/* การเปิดบทเรียน 2 ชั้น: แอดมินเลือก off (ปิด) / teachers (เปิดให้ครู แล้วครูเปิดให้นักเรียนเอง) / all (เปิดให้ครูและนักเรียนทั้งหมด)
+   บทเรียนเก่าที่ยังไม่มีค่านี้: เผยแพร่อยู่ = all, ไม่เผยแพร่ = off */
+function release_(l) { return ['off', 'teachers', 'all'].indexOf(l.release) >= 0 ? l.release : (l.published ? 'all' : 'off'); }
 function applyOv_(school, lessons, quizzes, settings) {
-  if (!school) return;
-  const ov = schoolOv_(school, settings);
-  lessons.forEach(l => { if (ov.lessons[l.id] != null) { l.globalPublished = !!l.published; l.published = !!ov.lessons[l.id]; } });
-  quizzes.forEach(q => { if (ov.quizzes[q.id] != null) { q.globalOpen = !!q.open; q.open = !!ov.quizzes[q.id]; } });
+  const ov = school ? schoolOv_(school, settings) : { lessons: {}, quizzes: {} }, off = {};
+  lessons.forEach(l => {
+    const r = release_(l); l.release = r; l.globalPublished = r === 'all';
+    if (r === 'off') { l.published = false; l.adminOff = true; off[l.id] = 1; return; }
+    l.published = ov.lessons[l.id] != null ? !!ov.lessons[l.id] : r === 'all';
+  });
+  quizzes.forEach(q => {
+    if (off[q.lessonId]) { q.globalOpen = !!q.open; q.open = false; q.adminOff = true; return; }
+    if (ov.quizzes[q.id] != null) { q.globalOpen = !!q.open; q.open = !!ov.quizzes[q.id]; }
+  });
 }
 function schoolToggle_(me, p) {
   if (!me.school) throw new Error('บัญชีครูยังไม่มีชื่อโรงเรียน ให้แอดมินใส่ชื่อโรงเรียนก่อน');
@@ -298,7 +308,8 @@ function schoolToggle_(me, p) {
     rec.lessons = rec.lessons || {}; rec.quizzes = rec.quizzes || {};
     const on = !!p.on;
     if (p.kind === 'lesson') {
-      if (!readAll_('lessons').some(l => l.id === p.id)) throw new Error('ไม่พบบทเรียน');
+      const L = readAll_('lessons').find(l => l.id === p.id); if (!L) throw new Error('ไม่พบบทเรียน');
+      if (release_(L) === 'off') throw new Error('แอดมินยังไม่เปิดบทเรียนนี้ให้ครู');
       rec.lessons[p.id] = on;
     } else if (p.kind === 'quiz') {
       const quizzes = readAll_('quizzes'), q = quizzes.find(x => x.id === p.id);
@@ -397,7 +408,7 @@ function saveAudio_(me, q, i, x) {
 function submit_(me, p) {
   return withLock_(() => {
     const q = readAll_('quizzes').find(x => x.id === p.quizId);
-    if (q) applyOv_(me.school, [], [q]);
+    if (q) applyOv_(me.school, readAll_('lessons').filter(l => l.id === q.lessonId), [q]);
     if (!q || !q.open) throw new Error('แบบทดสอบนี้ปิดแล้ว');
     const mine = readAll_('attempts').filter(a => a.uid === me.id && a.lessonId === q.lessonId && a.kind === q.kind);
     // ก่อนเรียน: ทำได้ 1 ครั้ง / หลังเรียน: ทำใหม่ได้จนกว่าจะผ่านเกณฑ์ / ฝึกหัด: ไม่จำกัด
