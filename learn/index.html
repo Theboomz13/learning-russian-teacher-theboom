@@ -126,16 +126,20 @@ body.out main{max-width:none;padding:0}
 .tb img{width:38px;height:38px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 2px #d52b1e;object-fit:cover;background:#fff}
 .tb span{font:700 14px/1.1 "PT Serif",serif;white-space:nowrap}.tb span i{display:block;font:400 11px/1.2 "Noto Sans",sans-serif;opacity:.85;font-style:normal}
 @media(max-width:900px){.tb span{display:none}}@media(max-width:600px){.tb{padding-left:0;border-left:0}.tb img{width:30px;height:30px}}
-.hero .bnr{position:relative;margin:22px auto 0;width:min(100%,560px);transform:rotate(-1.2deg);animation:bob 6s ease-in-out infinite}
-.hero .bnr img{display:block;width:100%;height:auto;aspect-ratio:3/2;border-radius:14px;border:6px solid #fff;box-shadow:0 18px 40px #0b1d5088,0 0 0 1px #ffffff55;background:#e9ecf5}
-.hero .bnr::after{content:"";position:absolute;left:12%;right:12%;bottom:-16px;height:14px;border-radius:50%;background:#0b1d50;opacity:.25;filter:blur(8px)}
-.hero .bnr figcaption{position:absolute;top:-12px;right:-8px;background:#d52b1e;color:#fff;font:700 12.5px/1 "Noto Sans",sans-serif;padding:7px 11px;border-radius:99px;box-shadow:0 4px 10px #0004;transform:rotate(3deg)}
-@keyframes bob{0%,100%{transform:rotate(-1.2deg) translateY(0)}50%{transform:rotate(-1.2deg) translateY(-6px)}}
+.hero .bnr{position:relative;margin:18px auto 0;width:min(100%,600px);perspective:900px}
+.hero .b3{position:relative;transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .25s ease-out;animation:float3 7s ease-in-out infinite}
+.hero .bnr.live .b3{animation:none}
+.hero .b3 img{display:block;width:100%;height:auto;aspect-ratio:3/2;filter:drop-shadow(0 1px 0 #ffffffaa) drop-shadow(0 3px 0 #0b1d50) drop-shadow(0 12px 14px #0b1d5099) drop-shadow(0 30px 34px #0b1d5066);transform:translateZ(30px)}
+.hero .b3 .gl{position:absolute;inset:0;transform:translateZ(31px);pointer-events:none;-webkit-mask:var(--m) center/100% 100% no-repeat;mask:var(--m) center/100% 100% no-repeat;background:linear-gradient(115deg,#fff0 30%,#ffffff55 46%,#fff0 60%) 0 0/250% 100% no-repeat;background-position:var(--gx,120%) 0;mix-blend-mode:soft-light;animation:shine 7s ease-in-out infinite}
+.hero .bnr.live .gl{animation:none}
+.hero .bnr::after{content:"";position:absolute;left:14%;right:14%;bottom:-10px;height:22px;border-radius:50%;background:#0b1d50;opacity:.35;filter:blur(12px)}
+@keyframes float3{0%,100%{transform:rotateX(4deg) rotateY(-6deg) translateY(0)}50%{transform:rotateX(-2deg) rotateY(6deg) translateY(-8px)}}
+@keyframes shine{0%,100%{background-position:130% 0}50%{background-position:-30% 0}}
 .welcome{display:flex;align-items:center;gap:18px;background:linear-gradient(120deg,#1d3f9a,#2c56c4 60%,#6f8fe6);color:#fff;border-radius:16px;padding:16px 18px;margin-bottom:14px;overflow:hidden}
 .welcome .wt{flex:1;min-width:0}.welcome .head{color:#fff;opacity:.9;margin:0;font-size:clamp(26px,5vw,40px)}.welcome h1{color:#fff;margin:2px 0 4px}.welcome .wq{opacity:.9;font-size:14px;margin:0}
-.welcome img{width:min(240px,34%);height:auto;aspect-ratio:3/2;border-radius:10px;border:4px solid #fff;box-shadow:0 8px 20px #0b1d5066;transform:rotate(1.5deg);flex:none}
-@media(max-width:560px){.welcome{gap:10px;padding:12px}.welcome h1{font-size:20px}.welcome .wq{font-size:12.5px}.welcome img{width:38%;border-width:2px;transform:none}}
-@media (prefers-reduced-motion:reduce){.hero *,.hero .bnr{animation:none!important}}
+.welcome{overflow:visible}.welcome img{width:min(270px,36%);height:auto;aspect-ratio:3/2;margin:-26px -6px -22px 0;filter:drop-shadow(0 2px 0 #0b1d50) drop-shadow(0 10px 14px #0b1d5088);transform:rotate(1.5deg);flex:none}
+@media(max-width:560px){.welcome{gap:10px;padding:12px}.welcome h1{font-size:20px}.welcome .wq{font-size:12.5px}.welcome img{width:40%;margin:-18px -4px -14px 0;transform:none}}
+@media (prefers-reduced-motion:reduce){.hero *{animation:none!important}}
 @media print{#side,header .langs,#menuBtn,button{display:none}#shell{display:block}body{background:#fff;color:#000}}
 .dl{display:flex;gap:8px;align-items:flex-start;margin:4px 0}.dl button{padding:2px 9px;font-size:13px;line-height:1.6;flex:none}.tr{color:var(--mute,#667);font-size:14px;margin:0 0 8px 44px}
 </style>
@@ -313,14 +317,17 @@ function render(){
 /* ---------- login ---------- */
 const art=id=>{const e=document.getElementById('art-'+id);return e?e.innerHTML:''};
 const BRAND='https:\/\/theboomz13.github.io/learning-russian-teacher-theboom/assets/brand/';
-function welcome(){return `<div class="welcome"><div class="wt"><div class="head ru">${greetWord()}!</div><h1>สวัสดี ${esc(me.name)}</h1><p class="wq">เรียนภาษารัสเซียกับครู TheBoom · Learn Russian with Teacher TheBoom</p></div><img src="${BRAND}banner-960.webp" alt="Learn Russian with Teacher TheBoom" width="240" height="160" loading="lazy"></div>`}
+function welcome(){return `<div class="welcome"><div class="wt"><div class="head ru">${greetWord()}!</div><h1>สวัสดี ${esc(me.name)}</h1><p class="wq">เรียนภาษารัสเซียกับครู TheBoom · Learn Russian with Teacher TheBoom</p></div><img src="${BRAND}banner-cut-960.webp" alt="Learn Russian with Teacher TheBoom" width="240" height="160" loading="lazy"></div>`}
+function tilt3d(){const f=$('#bnr');if(!f||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const h=f.closest('.hero');
+  h.onpointermove=e=>{if(e.pointerType!=='mouse')return;const r=f.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;f.classList.add('live');f.style.setProperty('--ry',(x*16).toFixed(2)+'deg');f.style.setProperty('--rx',(-y*12).toFixed(2)+'deg');f.style.setProperty('--gx',(100-x*160).toFixed(0)+'%')};
+  h.onpointerleave=()=>{f.classList.remove('live');f.style.removeProperty('--rx');f.style.removeProperty('--ry')}}
 function viewLogin(){
   const empty=needSetup;
   app.innerHTML=`<div class="land">
   <section class="hero">${art('sky')}
    <div class="greet ru" id="greet">Привет!</div>
    <p style="position:relative">${esc(t('tagline'))}</p>
-   <div class="chips"><span>A1</span><span>A2</span><span>${esc(t('listen'))}</span><span>${esc(t('speak'))}</span><span>${esc(t('read'))}</span><span>${esc(t('write'))}</span></div><figure class="bnr"><img src="${BRAND}banner-960.webp" srcset="${BRAND}banner-960.webp 960w, ${BRAND}banner.webp 1536w" sizes="(max-width:760px) 92vw, 560px" alt="Learn Russian with Teacher TheBoom" width="960" height="640"><figcaption>Teacher TheBoom</figcaption></figure>
+   <div class="chips"><span>A1</span><span>A2</span><span>${esc(t('listen'))}</span><span>${esc(t('speak'))}</span><span>${esc(t('read'))}</span><span>${esc(t('write'))}</span></div><figure class="bnr" id="bnr"><div class="b3"><img src="${BRAND}banner-cut-960.webp" srcset="${BRAND}banner-cut-960.webp 960w, ${BRAND}banner-cut.webp 1536w" sizes="(max-width:760px) 92vw, 600px" alt="Learn Russian with Teacher TheBoom" width="960" height="640"><i class="gl" style="--m:url(${BRAND}banner-cut-960.webp)"></i></div></figure>
   </section>
   <div class="card lcard">
   <h1>${esc(empty?t('setup'):t('login'))}</h1>
@@ -330,6 +337,7 @@ function viewLogin(){
   <p><button class="pri" style="width:100%">${esc(empty?t('create'):t('login'))}</button></p></form>
   <p class="small mute">ศูนย์พัฒนาการเรียนการสอนภาษารัสเซีย โรงเรียนกมลาไสย</p></div></div>`;
   $('#pwt').onclick=()=>{const i=$('#lp'),b=$('#pwt'),show=i.type==='password';i.type=show?'text':'password';b.innerHTML=art(show?'eyeoff':'eye');const lb=show?t('hide'):t('show');b.title=lb;b.setAttribute('aria-label',lb);i.focus()};
+  tilt3d();
   const G=['Привет!','Здравствуйте!','Добро пожаловать!'];let gi=0;clearInterval(window.__gt);
   window.__gt=setInterval(()=>{const g=$('#greet');if(!g)return clearInterval(window.__gt);gi=(gi+1)%G.length;g.textContent=G[gi]},3000);
   $('#lf').onsubmit=async e=>{e.preventDefault();
