@@ -52,6 +52,10 @@ nav .lvb{display:none}
 .rd .rl:hover{background:var(--blue2)}.rd .rl.cur{background:#fde68a;color:#141a2b}.rd .rtr{color:var(--mute);font-size:14px;margin:-2px 0 6px 10px}
 .rd .rt{font-size:12px;color:var(--mute);margin-right:8px;font-variant-numeric:tabular-nums}
 .tm .rl.cur{background:#fde68a}
+.sw{display:inline-flex;gap:8px;align-items:center;cursor:pointer;font-size:13.5px;white-space:nowrap;margin:0;font-weight:600}
+.sw input{appearance:none;-webkit-appearance:none;width:44px;height:24px;min-height:0;padding:0;border-radius:99px;background:#c3c9d6;border:0;position:relative;cursor:pointer;transition:background .15s;flex:none}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:left .15s}
+.sw input:checked{background:var(--ok)}.sw input:checked::after{left:23px}.sw input:disabled{opacity:.5}
 footer.credit{text-align:center;color:var(--mute);font-size:13.5px;padding:14px 16px 18px;border-top:1px solid var(--line);background:var(--card)}
 .ann{border-left:4px solid var(--blue);background:var(--blue2);border-radius:10px;padding:10px 14px;margin:12px 0}
 .list{list-style:none;padding:0;margin:0}.list li{padding:8px 0;border-bottom:1px solid var(--line)}.list li:last-child{border:0}
@@ -491,10 +495,36 @@ function viewMyScore(){
 }
 
 /* ---------- teacher: lessons & question bank ---------- */
+/* เลขหน่วย/บทจากชื่อ เช่น "หน่วย 0.3 ..." → 0.3, "บทที่ 12 ..." → 12 */
+const unitNo=t=>{const m=String(t||'').trim().match(/^(?:หน่วย|บทที่)\s*(\d+(?:\.\d+)?)/);return m?+m[1]:null};
+const lessonUse=id=>S.quizzes.filter(q=>q.lessonId===id).length+S.attempts.filter(a=>a.lessonId===id).length+S.views.filter(v=>v.lessonId===id).length;
+function lessonFixPlan(){
+  const reorder=[],drop=[],notes=[],keeps=[];
+  S.lessons.forEach(l=>{const u=unitNo(l.title);if(u!=null&&+l.order!==u){reorder.push([l,u]);notes.push(`"${l.title}" ลำดับเป็น ${l.order} จะแก้เป็น ${u}`)}});
+  const key=l=>{const u=unitNo(l.title);return l.level+'|'+(u!=null?u:'o'+l.order)+'|'+(u!=null?'':l.title)};
+  const G={};S.lessons.forEach(l=>(G[key(l)]=G[key(l)]||[]).push(l));
+  Object.values(G).filter(g=>g.length>1).forEach(g=>{
+    const newest=[...g].sort((a,b)=>(b.updated||0)-(a.updated||0))[0];
+    const keep=[...g].sort((a,b)=>lessonUse(b.id)-lessonUse(a.id)||(b.updated||0)-(a.updated||0))[0];
+    g.filter(l=>l!==keep).forEach(l=>{if(lessonUse(l.id))notes.push(`"${l.title}" ซ้ำ แต่มีคะแนนนักเรียนแล้ว จึงเก็บไว้`);else drop.push(l)});
+    drop.filter(l=>g.includes(l)).length&&notes.push(`"${keep.title}" มี ${g.length} ชุด จะเก็บไว้ 1 ชุด (ใช้เนื้อหาฉบับใหม่ล่าสุด)`);
+    keeps.push({keep,src:newest!==keep?newest:null,pub:g.some(l=>l.published)})});
+  return{reorder,drop,notes,keeps,n:reorder.length+drop.length};
+}
+async function fixLessons(){
+  const fx=lessonFixPlan();let n=0;
+  for(const k of fx.keeps){const src=k.src||k.keep;const o={...k.keep,...src,id:k.keep.id,published:k.pub,order:unitNo(src.title)??src.order,updated:Date.now()};await put('lessons',o);n++}
+  for(const l of fx.drop){await del('lessons',l.id);n++}
+  for(const[l,u] of lessonFixPlan().reorder){const cur=byId('lessons',l.id);if(cur){await put('lessons',{...cur,order:u});n++}}
+  return n;
+}
 function viewLessons(){
+  const fx=lessonFixPlan();
   app.innerHTML=`<div class="row"><h1>บทเรียน</h1><button class="pri" data-go="edit" data-arg="new">+ เพิ่มบทเรียน</button></div>
+  <p class="small mute">กดสวิตช์ในช่องสถานะเพื่อเผยแพร่หรือซ่อนบทเรียนจากนักเรียนได้ทันที</p>
+  ${fx.n?`<div class="ann"><b>พบบทเรียนที่ลำดับไม่ตรงกับชื่อหรือซ้ำกัน ${fx.n} รายการ</b><div class="small">${fx.notes.map(esc).join('<br>')}</div><p style="margin:8px 0 0"><button class="pri" data-act="fixlessons">จัดระเบียบให้อัตโนมัติ</button> <span class="small mute">บทที่มีคะแนนนักเรียนแล้วจะถูกเก็บไว้ ระบบลบเฉพาะบทซ้ำที่ยังไม่มีใครใช้</span></p></div>`:''}
   <div class="card"><table class="stack"><thead><tr><th>ระดับ</th><th>บทที่</th><th>ชื่อบทเรียน</th><th class="n">คำศัพท์</th><th class="n">แบบฝึกหัด</th><th>สถานะ</th><th></th></tr></thead><tbody>
-  ${lessonsSorted().map(l=>`<tr><td>${esc(l.level)}</td><td>${esc(l.order)}</td><td><b>${esc(l.title)}</b></td><td class="n">${(l.vocab||[]).length}</td><td class="n">${(l.bank||[]).length}</td><td>${l.published?'<span class="pill ok">เผยแพร่</span>':'<span class="pill">ฉบับร่าง</span>'}</td><td><button data-go="edit" data-arg="${esc(l.id)}">แก้ไข</button> <button data-go="lesson" data-arg="${esc(l.id)}">ดู</button></td></tr>`).join('')||'<tr><td colspan="7">ยังไม่มีบทเรียน</td></tr>'}</tbody></table></div>`;
+  ${lessonsSorted().map(l=>`<tr><td>${esc(l.level)}</td><td>${esc(l.order)}</td><td><b>${esc(l.title)}</b></td><td class="n">${(l.vocab||[]).length}</td><td class="n">${(l.bank||[]).length}</td><td><label class="sw"><input type="checkbox" data-pub="${esc(l.id)}" ${l.published?'checked':''} aria-label="เผยแพร่ ${esc(l.title)}"><span>${l.published?'เผยแพร่':'ฉบับร่าง'}</span></label></td><td style="white-space:nowrap"><button data-go="edit" data-arg="${esc(l.id)}">แก้ไข</button> <button data-go="lesson" data-arg="${esc(l.id)}">ดู</button></td></tr>`).join('')||'<tr><td colspan="7">ยังไม่มีบทเรียน</td></tr>'}</tbody></table></div>`;
 }
 const vocabText=v=>(v||[]).map(x=>[x.ru,x.th].join(' | ')).join('\n');
 const parseVocab=t=>String(t||'').split('\n').map(r=>r.split('|').map(s=>s.trim())).filter(r=>r[0]).map(r=>({ru:r[0],th:(r.length>2?r[2]:r[1])||''}));
@@ -538,7 +568,7 @@ function viewEditLesson(){
   const l=arg==='new'?{level:levels()[0],order:S.lessons.length+1,published:false,vocab:[],bank:[]}:byId('lessons',arg);if(!l)return go('lessons');
   app.innerHTML=`<p><button data-go="lessons">← บทเรียนทั้งหมด</button></p><h1>${l.id?'แก้ไขบทเรียน':'เพิ่มบทเรียน'}</h1>
   <form id="ef"><div class="card"><div class="row"><div><label for="e1">ระดับ</label><select id="e1">${[...new Set([...levels(),l.level].filter(Boolean))].map(x=>`<option ${l.level===x?'selected':''}>${x}</option>`).join('')}</select></div>
-  <div><label for="e2">บทที่</label><input id="e2" type="number" min="1" value="${esc(l.order)}"></div><div><label for="e3">คำหลัก (รัสเซีย)</label><input id="e3" class="ru" value="${esc(l.headword||'')}"></div></div>
+  <div><label for="e2">บทที่</label><input id="e2" type="number" min="0" step="any" value="${esc(l.order)}"></div><div><label for="e3">คำหลัก (รัสเซีย)</label><input id="e3" class="ru" value="${esc(l.headword||'')}"></div></div>
   <label for="e4">ชื่อบทเรียน</label><input id="e4" required value="${esc(l.title||'')}">
   <label for="e5">จุดประสงค์การเรียนรู้</label><textarea id="e5" style="min-height:70px">${esc(l.objectives||'')}</textarea>
   <label for="e6">เนื้อหาบทเรียน</label><p class="small mute" style="margin:0 0 4px">พิมพ์ได้อิสระ วางลิงก์ YouTube หรือ Google Drive ไว้บรรทัดเดียวจะแสดงเป็นคลิป ลิงก์เว็บอื่นกดเปิดได้ ขึ้นบรรทัดด้วย ## เพื่อทำหัวข้อย่อย</p><textarea id="e6" style="min-height:200px">${esc(l.content||'')}</textarea>
@@ -563,7 +593,7 @@ function viewEditLesson(){
     catch(err){$('#upst').textContent='';toast('อัปโหลดไม่สำเร็จ: '+err.message)}finally{e.target.value=''}};
   const cnt=()=>{const b=parseBank($('#e9').value);$('#bc').textContent='อ่านได้ '+b.length+' ข้อ'+(b.length?' ('+bankStat(b)+')':'')};cnt();$('#e9').oninput=cnt;
   $('#ef').onsubmit=async e=>{e.preventDefault();
-    const o={...l,level:$('#e1').value,order:+$('#e2').value||1,headword:$('#e3').value.trim(),title:$('#e4').value.trim(),objectives:$('#e5').value,content:$('#e6').value,published:$('#e7').checked,vocab:parseVocab($('#e8').value),bank:parseBank($('#e9').value),updated:Date.now()};
+    const o={...l,level:$('#e1').value,order:$('#e2').value===''?1:+$('#e2').value,headword:$('#e3').value.trim(),title:$('#e4').value.trim(),objectives:$('#e5').value,content:$('#e6').value,published:$('#e7').checked,vocab:parseVocab($('#e8').value),bank:parseBank($('#e9').value),updated:Date.now()};
     try{await put('lessons',o);toast('บันทึกแล้ว');go('lessons')}catch(err){toast('บันทึกไม่สำเร็จ: '+err.message)}};
   app._lid=l.id;
 }
@@ -759,6 +789,10 @@ document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.a
 const MAXB=15e6;
 function setAudio(ix,blob,name){if(blob.size>MAXB)return toast('ไฟล์เสียงใหญ่เกิน 15 MB กรุณาอัดให้สั้นลง');
   const r=new FileReader();r.onload=()=>{quizRun.ans[ix]={name,mime:blob.type||'audio/webm',data:String(r.result).split(',')[1]};quizRun.warned=0;const s=$('#rs'+ix);if(s)s.textContent='มีไฟล์เสียงแล้ว: '+name;updCnt()};r.readAsDataURL(blob)}
+document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||t.dataset.pub==null)return;const l=byId('lessons',t.dataset.pub);if(!l)return;
+  t.disabled=true;const lb=t.nextElementSibling;
+  try{await put('lessons',{...l,published:t.checked});lb.textContent=t.checked?'เผยแพร่':'ฉบับร่าง';toast((t.checked?'เผยแพร่ ':'ซ่อน ')+l.title)}
+  catch(err){t.checked=!t.checked;toast('บันทึกไม่สำเร็จ: '+err.message)}finally{t.disabled=false}});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.rec!=null&&quizRun&&t.files[0])setAudio(+t.dataset.rec,t.files[0],t.files[0].name)});
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.rb==null)return;const card=t.closest('[data-gid]'),i=t.dataset.rb,g=card&&card.querySelector(`[data-gi="${i}"]`);if(!g)return;const r=rubricScore(card,i,+g.max||5);if(r)g.value=r.score});
 let rec=null;
@@ -777,6 +811,7 @@ document.addEventListener('click',async e=>{
   const a=b.dataset.arg;
   try{switch(b.dataset.act){
     case'menu':document.body.classList.toggle('navopen');break;
+    case'fixlessons':{b.disabled=true;b.textContent='กำลังจัดระเบียบ…';const n=await fixLessons();toast('จัดระเบียบแล้ว '+n+' รายการ');render();break}
     case'seek':{const box=b.closest('.rd,.tm'),au=box&&box.querySelector('audio');const t1=parseFloat(b.dataset.t);if(!au||isNaN(t1))return;if(!au.src)return toast('เสียงยังโหลดไม่เสร็จ');au.currentTime=t1;au.play();break}
     case'upaudio':$('#upf').click();break;
     case'timing':openTiming();break;
@@ -818,8 +853,8 @@ document.addEventListener('click',async e=>{
       upsert('attempts',await api('grade',{id:a,scores:sc,feedback:fb}));toast('บันทึกคะแนนแล้ว');render();break}
     case'import':{let d;try{d=JSON.parse($('#imp').value)}catch(err){return toast('รูปแบบข้อมูลไม่ถูกต้อง ตรวจว่าคัดลอกมาครบทั้งไฟล์')}
       const list=Array.isArray(d)?d:(d.lessons||[]);if(!list.length)return toast('ไม่พบบทเรียนในข้อมูล');b.disabled=true;let n=0;
-      for(const x of list){const old=S.lessons.find(l=>l.level===x.level&&+l.order===+x.order);
-        const o={...(old||{}),level:String(x.level||'A1'),order:+x.order||1,headword:x.headword||'',title:x.title||'(ไม่มีชื่อ)',objectives:x.objectives||'',content:x.content||'',
+      for(const x of list){const ux=unitNo(x.title);const old=S.lessons.find(l=>l.level===x.level&&+l.order===+x.order&&(ux==null||unitNo(l.title)===ux))||(ux!=null&&S.lessons.find(l=>l.level===x.level&&unitNo(l.title)===ux));
+        const o={...(old||{}),level:String(x.level||'A1'),order:x.order==null||x.order===''?1:+x.order,headword:x.headword||'',title:x.title||'(ไม่มีชื่อ)',objectives:x.objectives||'',content:x.content||'',
           published:old?old.published:!!x.published,vocab:x.vocab||parseVocab(x.vocabText||''),bank:x.bank||parseBank(x.exercises||''),updated:Date.now()};
         await put('lessons',o);n++;$('#impst').textContent=`นำเข้าแล้ว ${n}/${list.length} บท`}
       const lv=[...new Set([...levels(),...list.map(x=>String(x.level||'A1'))])];if(lv.length!==levels().length)await put('settings',{id:'levels',items:lv});
