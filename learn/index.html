@@ -403,7 +403,7 @@ function viewStaffHome(){
   <div class="card"><h3>ส่งงานล่าสุด</h3>${recent.length?`<ul class="list">${recent.map(x=>{const u=byId('users',x.uid),l=byId('lessons',x.lessonId);return`<li><b>${esc(u?.name||'')}</b> · ${esc(l?.title||'')} · ${KIND[x.kind]} · ${x.pending?'<span class="pill">รอตรวจ</span>':pct(x.score,x.total)+'%'}<br><span class="small mute">${fdate(x.endedAt)}</span></li>`}).join('')}</ul>`:'<p class="mute">ยังไม่มีการส่งงาน</p>'}</div></div>
   ${roomRows?`<h2>ความก้าวหน้ารายห้อง</h2><div class="card scroll"><table class="stack"><thead><tr><th>ห้อง</th><th class="n">นักเรียน</th><th>ความก้าวหน้า</th><th class="n">ใช้งานใน 7 วัน</th></tr></thead><tbody>${roomRows}</tbody></table></div>`:''}
   <div class="card"><h3>ทักษะ ТРКИ ของนักเรียนโดยรวม</h3>${skillBars(ids)}</div>
-  <p class="row"><button data-go="lessons">📖 จัดการบทเรียน</button><button data-go="users">👥 เพิ่มนักเรียน</button><button data-go="report">📊 ดูรายงาน</button><button data-go="settings">📢 เขียนประกาศ</button></p>`;
+  <p class="row"><button data-go="lessons">📖 ${me.role==='admin'?'จัดการบทเรียน':'ดูบทเรียน'}</button><button data-go="users">👥 เพิ่มนักเรียน</button><button data-go="report">📊 ดูรายงาน</button><button data-go="settings">📢 เขียนประกาศ</button></p>`;
 }
 function viewExecHome(){
   const st=S.users.filter(u=>u.role==='student');const L=lessonsSorted().filter(l=>l.published&&l.order<100);const wk=Date.now()-7*DAY;
@@ -451,7 +451,7 @@ function viewLesson(){
   <h2>ฝึกสะกดคำ</h2><div class="card" id="sp"><p class="small mute">กด 🔊 ฟังเสียง ดูความหมาย แล้วพิมพ์คำเป็นอักษรรัสเซียด้วยตัวเอง (ใช้แป้นพิมพ์ภาษารัสเซีย) จากนั้นกด "ตรวจคำตอบ" ฝึกซ้ำได้ไม่จำกัด ไม่นับคะแนน</p>
   ${l.vocab.map((v,i)=>`<div class="row" style="margin:6px 0;align-items:center"><button data-act="say" data-arg="${esc(v.ru)}" aria-label="ฟังเสียงคำที่ ${i+1}">🔊</button><span style="min-width:160px">${esc(v.th)}</span><input class="ru" data-sp="${i}" style="max-width:240px" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="พิมพ์คำว่า ${esc(v.th)} เป็นภาษารัสเซีย"><span id="spr${i}" class="small"></span></div>`).join('')}
   <p class="row"><button class="pri" data-act="spcheck" data-arg="${esc(l.id)}">ตรวจคำตอบ</button><button data-act="spclear">ล้างแล้วฝึกใหม่</button><span id="sps" class="small mute"></span></p></div>`:''}
-  ${me.role==='student'?`<div class="card row">${quizBtn(l,'pre')}${quizBtn(l,'practice')}${quizBtn(l,'post')}${quizBtn(l,'mock')}</div>`:`<p><button data-go="edit" data-arg="${esc(l.id)}">แก้ไขบทเรียน</button></p>`}`;
+  ${me.role==='student'?`<div class="card row">${quizBtn(l,'pre')}${quizBtn(l,'practice')}${quizBtn(l,'post')}${quizBtn(l,'mock')}</div>`:me.role==='admin'?`<p><button data-go="edit" data-arg="${esc(l.id)}">แก้ไขบทเรียน</button></p>`:''}`;
 }
 function viewTake(){
   const q=byId('quizzes',arg);if(!q)return go('lessons');
@@ -519,6 +519,9 @@ async function fixLessons(){
   return n;
 }
 function viewLessons(){
+  if(me.role!=='admin'){app.innerHTML=`<h1>บทเรียน</h1><p class="small mute">ครูดูบทเรียนได้ทุกบท การแก้ไข เผยแพร่ และลบบทเรียนทำได้เฉพาะแอดมิน</p>
+    <div class="card"><table class="stack"><thead><tr><th>ระดับ</th><th>บทที่</th><th>ชื่อบทเรียน</th><th>สถานะ</th><th></th></tr></thead><tbody>
+    ${lessonsSorted().map(l=>`<tr><td>${esc(l.level)}</td><td>${esc(l.order)}</td><td><b>${esc(l.title)}</b></td><td>${l.published?'<span class="pill ok">เผยแพร่</span>':'<span class="pill">ฉบับร่าง</span>'}</td><td><button data-go="lesson" data-arg="${esc(l.id)}">ดู</button></td></tr>`).join('')||'<tr><td colspan="5">ยังไม่มีบทเรียน</td></tr>'}</tbody></table></div>`;return}
   const fx=lessonFixPlan();
   app.innerHTML=`<div class="row"><h1>บทเรียน</h1><button class="pri" data-go="edit" data-arg="new">+ เพิ่มบทเรียน</button></div>
   <p class="small mute">กดสวิตช์ในช่องสถานะเพื่อเผยแพร่หรือซ่อนบทเรียนจากนักเรียนได้ทันที</p>
@@ -565,6 +568,7 @@ function tmSave(){if(!TM)return;const ta=$('#e6'),L=ta.value.split('\n');let k=0
   for(let j=TM.b.start+1;j<TM.b.end;j++){const x=L[j].trim();if(/^~/.test(x)||!x)continue;const tx=TM.times[k++];const body=x.replace(/^\[\d+:\d{1,2}(?:\.\d+)?\]\s*/,'');L[j]=(tx!=null?'['+fmtT(tx)+'] ':'')+body}
   ta.value=L.join('\n');toast('ใส่เวลาในเนื้อหาแล้ว กดบันทึกบทเรียนเพื่อเก็บ');$('#tm').innerHTML=''}
 function viewEditLesson(){
+  if(me.role!=='admin')return go('lessons');
   const l=arg==='new'?{level:levels()[0],order:S.lessons.length+1,published:false,vocab:[],bank:[]}:byId('lessons',arg);if(!l)return go('lessons');
   app.innerHTML=`<p><button data-go="lessons">← บทเรียนทั้งหมด</button></p><h1>${l.id?'แก้ไขบทเรียน':'เพิ่มบทเรียน'}</h1>
   <form id="ef"><div class="card"><div class="row"><div><label for="e1">ระดับ</label><select id="e1">${[...new Set([...levels(),l.level].filter(Boolean))].map(x=>`<option ${l.level===x?'selected':''}>${x}</option>`).join('')}</select></div>
@@ -608,15 +612,16 @@ function vocabQs(v){
 function viewQuizzes(){
   const lv=arg||levels()[0],L=lessonsSorted().filter(l=>l.level===lv),ids=new Set(L.map(l=>l.id));
   app.innerHTML=`<h1>แบบทดสอบระดับ ${esc(lv)}</h1><p class="mute">ระบบสุ่มข้อจากแบบฝึกหัดประจำบท (และคำศัพท์ ถ้าเลือก) และสลับตัวเลือกให้อัตโนมัติ ก่อนเรียนทำได้ 1 ครั้ง หลังเรียนทำใหม่ได้จนกว่าจะได้ ${PASS}%</p>
-  <form id="qf" class="card"><div class="row"><div><label for="q1">บทเรียน</label><select id="q1">${L.map(l=>`<option value="${esc(l.id)}">${esc(l.level)} บทที่ ${esc(l.order)}: ${esc(l.title)}</option>`).join('')}</select></div>
+  ${me.role!=='admin'?'<p class="ann small">ครูดูแบบทดสอบและผลได้ การสร้าง เปิด และปิดแบบทดสอบทำได้เฉพาะแอดมิน</p>':`<form id="qf" class="card"><div class="row"><div><label for="q1">บทเรียน</label><select id="q1">${L.map(l=>`<option value="${esc(l.id)}">${esc(l.level)} บทที่ ${esc(l.order)}: ${esc(l.title)}</option>`).join('')}</select></div>
   <div><label for="q2">ประเภท</label><select id="q2"><option value="pre">ก่อนเรียน (Pre-test)</option><option value="post">หลังเรียน (Post-test)</option><option value="practice">ฝึกหัด (ทำได้ไม่จำกัด)</option><option value="mock">ข้อสอบจำลอง ТРКИ (ทุกข้อตามลำดับ ทำได้ไม่จำกัด)</option></select></div>
   <div><label for="q3">จำนวนข้อ</label><input id="q3" type="number" min="1" value="10"></div></div>
   <label>ทักษะที่ใช้ออกข้อสอบ (ตามมาตรฐาน ТРКИ)</label><div class="row" style="gap:4px 16px">${SKILLS.map(([k,ru,th])=>`<label style="flex:0 0 auto;font-weight:400;margin:0"><input type="checkbox" class="qs" value="${k}" style="width:auto" checked> <span class="ru">${ru}</span> (${th})</label>`).join('')}</div>
   <label><input type="checkbox" id="q5" style="width:auto" checked> เพิ่มข้อสอบคำศัพท์ที่ระบบสร้างเอง</label>
   <label><input type="checkbox" id="q6" style="width:auto"> หลังเรียน: ใช้ข้อเดียวกับแบบทดสอบก่อนเรียน (เหมาะกับงานวิจัยแบบ pre/post)</label>
-  <p><button class="pri">สร้างและเปิดใช้</button></p><p class="small mute" id="qi"></p></form>
+  <p><button class="pri">สร้างและเปิดใช้</button></p><p class="small mute" id="qi"></p></form>`}
   <h2>แบบทดสอบระดับ ${esc(lv)} ทั้งหมด</h2><div class="card"><table class="stack"><thead><tr><th>บทเรียน</th><th>ประเภท</th><th class="n">ข้อ</th><th class="n">ผู้ทำ</th><th>สร้างเมื่อ</th><th>สถานะ</th><th></th></tr></thead><tbody>
-  ${S.quizzes.filter(q=>ids.has(q.lessonId)).sort((a,b)=>b.created-a.created).map(q=>`<tr><td>${esc(byId('lessons',q.lessonId)?.title||'(ลบแล้ว)')}</td><td>${KIND[q.kind]}</td><td class="n">${q.items.length}</td><td class="n">${new Set(S.attempts.filter(a=>a.quizId===q.id).map(a=>a.uid)).size}</td><td>${fdate(q.created)}</td><td>${q.open?'<span class="pill ok">เปิด</span>':'<span class="pill">ปิด</span>'}</td><td><button data-act="toggleq" data-arg="${esc(q.id)}">${q.open?'ปิด':'เปิด'}</button>${me.role==='admin'?` <button data-act="itemq" data-arg="${esc(q.id)}">วิเคราะห์ข้อสอบ</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7">ยังไม่มีแบบทดสอบ</td></tr>'}</tbody></table></div><div id="ia"></div>`;
+  ${S.quizzes.filter(q=>ids.has(q.lessonId)).sort((a,b)=>b.created-a.created).map(q=>`<tr><td>${esc(byId('lessons',q.lessonId)?.title||'(ลบแล้ว)')}</td><td>${KIND[q.kind]}</td><td class="n">${q.items.length}</td><td class="n">${new Set(S.attempts.filter(a=>a.quizId===q.id).map(a=>a.uid)).size}</td><td>${fdate(q.created)}</td><td>${q.open?'<span class="pill ok">เปิด</span>':'<span class="pill">ปิด</span>'}</td><td>${me.role==='admin'?`<button data-act="toggleq" data-arg="${esc(q.id)}">${q.open?'ปิด':'เปิด'}</button>`:''}${me.role==='admin'?` <button data-act="itemq" data-arg="${esc(q.id)}">วิเคราะห์ข้อสอบ</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7">ยังไม่มีแบบทดสอบ</td></tr>'}</tbody></table></div><div id="ia"></div>`;
+  if(me.role!=='admin')return;
   const info=()=>{const l=byId('lessons',$('#q1').value);if(!l)return;$('#qi').textContent=`แบบฝึกหัด ${(l.bank||[]).length} ข้อ${(l.bank||[]).length?' ('+bankStat(l.bank)+')':''} · ข้อคำศัพท์อัตโนมัติ ${vocabQs(l.vocab||[]).length} ข้อ`};info();$('#q1').onchange=()=>{info();const l=byId('lessons',$('#q1').value);if(l&&l.order>100&&(l.bank||[]).length)$('#q2').value='mock'};
   $('#qf').onsubmit=async e=>{e.preventDefault();
     const l=byId('lessons',$('#q1').value);if(!l)return toast('ยังไม่มีบทเรียนในระดับนี้');const kind=$('#q2').value,n=+$('#q3').value||10;
@@ -658,7 +663,7 @@ function viewUsers(){
   <details class="card"><summary><b>เพิ่มหลายคนพร้อมกัน (วางจาก Excel)</b></summary><p class="small mute">บรรทัดละ 1 คน คั่นด้วยจุลภาคหรือแท็บ: ชื่อผู้ใช้, ชื่อ-สกุล, โรงเรียน, ห้อง, รหัสผ่าน${adm?', บทบาท (student / teacher / exec / admin ไม่ใส่ = student)':' (โรงเรียนจะเป็นโรงเรียนของคุณเสมอ)'}</p>
   <textarea id="bu" placeholder="s1001, ด.ญ.ตัวอย่าง ใจดี, โรงเรียนกมลาไสย, ม.4/1, 123456"></textarea><p><button class="pri" data-act="bulk">เพิ่มผู้ใช้</button></p></details>
   <div class="card scroll"><table class="stack"><thead><tr><th>ชื่อผู้ใช้</th><th>ชื่อ</th><th>บทบาท</th><th>โรงเรียน</th><th>ห้อง</th><th>เข้าล่าสุด</th><th></th></tr></thead><tbody>
-  ${U.map(u=>`<tr><td>${esc(u.username)}</td><td>${esc(u.name)}</td><td>${ROLE[u.role]||esc(u.role)}</td><td>${esc(u.school)}</td><td>${esc(u.room)}</td><td>${fdate(u.lastLogin)}</td><td>${u.id!==me.id&&(adm||u.role==='student')?`<button data-act="resetpw" data-arg="${esc(u.id)}">ตั้งรหัสใหม่</button> <button class="red" data-act="deluser" data-arg="${esc(u.id)}">ลบ</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
+  ${U.map(u=>`<tr${u.suspended?' style="opacity:.6"':''}><td>${esc(u.username)}${u.suspended?' <span class="pill red">ระงับ</span>':''}</td><td>${esc(u.name)}</td><td>${ROLE[u.role]||esc(u.role)}</td><td>${esc(u.school)}</td><td>${esc(u.room)}</td><td>${fdate(u.lastLogin)}</td><td style="white-space:nowrap">${u.id!==me.id&&(adm||u.role==='student')?`<button data-act="resetpw" data-arg="${esc(u.id)}">ตั้งรหัสใหม่</button>`:''}${u.id!==me.id&&adm?` <button data-act="suspend" data-arg="${esc(u.id)}">${u.suspended?'เปิดใช้งาน':'ระงับ'}</button> <button class="red" data-act="deluser" data-arg="${esc(u.id)}">ลบ</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
 }
 async function addOneUser(b){
   const v=id=>$('#'+id).value.trim();const un=v('u_un').toLowerCase(),name=v('u_name');
@@ -811,6 +816,7 @@ document.addEventListener('click',async e=>{
   const a=b.dataset.arg;
   try{switch(b.dataset.act){
     case'menu':document.body.classList.toggle('navopen');break;
+    case'suspend':{const u=byId('users',a);const on=!u.suspended;if(on&&b.dataset.c!=='1'){b.dataset.c='1';b.textContent='ยืนยันระงับ';return}upsert('users',await api('suspend',{id:a,on}));toast((on?'ระงับบัญชี ':'เปิดใช้งาน ')+u.name);render();break}
     case'fixlessons':{b.disabled=true;b.textContent='กำลังจัดระเบียบ…';const n=await fixLessons();toast('จัดระเบียบแล้ว '+n+' รายการ');render();break}
     case'seek':{const box=b.closest('.rd,.tm'),au=box&&box.querySelector('audio');const t1=parseFloat(b.dataset.t);if(!au||isNaN(t1))return;if(!au.src)return toast('เสียงยังโหลดไม่เสร็จ');au.currentTime=t1;au.play();break}
     case'upaudio':$('#upf').click();break;
