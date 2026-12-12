@@ -47,6 +47,11 @@ nav .lvb{display:none}
 @media(min-width:901px){body.mini:not(.out) #shell{grid-template-columns:72px minmax(0,1fr);background:linear-gradient(to right,var(--card) 72px,transparent 72px)}
  body.mini #side{padding:12px 8px}body.mini #side .who,body.mini nav .lb,body.mini nav .caret{display:none}body.mini #side .top{justify-content:center;margin:0 0 6px}
  body.mini nav button{justify-content:center;padding:9px 0}body.mini nav .sub{margin:0;padding:0;border:0}body.mini nav .sub .lvb{display:inline-block;font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:6px;padding:1px 4px}body.mini nav .sub .ic{display:none}}
+.rd{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0;background:var(--card)}
+.rd audio{width:100%;margin:4px 0 8px}.rd .rl{display:block;width:100%;text-align:left;border:0;background:transparent;border-radius:8px;padding:6px 10px;min-height:0;font-size:18px;line-height:1.5;cursor:pointer}
+.rd .rl:hover{background:var(--blue2)}.rd .rl.cur{background:#fde68a;color:#141a2b}.rd .rtr{color:var(--mute);font-size:14px;margin:-2px 0 6px 10px}
+.rd .rt{font-size:12px;color:var(--mute);margin-right:8px;font-variant-numeric:tabular-nums}
+.tm .rl.cur{background:#fde68a}
 footer.credit{text-align:center;color:var(--mute);font-size:13.5px;padding:14px 16px 18px;border-top:1px solid var(--line);background:var(--card)}
 .ann{border-left:4px solid var(--blue);background:var(--blue2);border-radius:10px;padding:10px 14px;margin:12px 0}
 .list{list-style:none;padding:0;margin:0}.list li{padding:8px 0;border-bottom:1px solid var(--line)}.list li:last-child{border:0}
@@ -174,14 +179,50 @@ function sayRu(text){
     clearInterval(window.__ttsKeep);window.__ttsKeep=setInterval(()=>{if(!ss.speaking)return clearInterval(window.__ttsKeep);ss.pause();ss.resume()},10000);
   }catch(e){toast('อุปกรณ์นี้เล่นเสียงไม่ได้')}
 }
-function richText(s){
-  return String(s||'').split('\n').map(line=>{const t=line.trim();
-    if(/^(https:\/\/\S+|tts:.+)$/i.test(t))return mediaHtml(t);
-    if(/^[—–]\s*/.test(t)&&t.length>2)return`<div class="dl"><button data-act="say" data-arg="${esc(t.replace(/^[—–]\s*/,''))}" aria-label="ฟังประโยคนี้">▶</button><span class="ru">${linkify(t)}</span></div>`;
-    if(/^~/.test(t))return`<div class="tr">${linkify(t.replace(/^~\s*/,''))}</div>`;
-    if(/^##\s/.test(t))return`<h3 style="margin:14px 0 4px">${linkify(t.replace(/^##\s*/,''))}</h3>`;
-    return linkify(line)+'<br>'}).join('');
+const tSec=x=>{const m=String(x).match(/^(\d+):(\d{1,2}(?:\.\d+)?)$/);return m?(+m[1])*60+(+m[2]):null};
+const fmtT=x=>{x=Math.max(0,x||0);const m=Math.floor(x/60),r=x-m*60;return m+':'+(r<10?'0':'')+r.toFixed(1)};
+/* บล็อกเสียงอ่านตาม: บรรทัด audio:รหัสไฟล์ | ชื่อ ตามด้วยประโยค ([m:ss] ข้อความ) และคำแปล (~) จนถึงบรรทัดว่าง */
+function parseAudioBlocks(text){
+  const L=String(text||'').split('\n'),out=[];
+  for(let i=0;i<L.length;i++){const m=L[i].trim().match(/^audio:\s*([\w-]{10,})\s*(?:\|\s*(.*))?$/i);if(!m)continue;
+    const b={id:m[1],title:m[2]||'',start:i,lines:[]};let j=i+1;
+    for(;j<L.length&&L[j].trim();j++){const x=L[j].trim();
+      if(/^~/.test(x)){if(b.lines.length)b.lines[b.lines.length-1].tr=x.replace(/^~\s*/,'');continue}
+      const tm=x.match(/^\[(\d+:\d{1,2}(?:\.\d+)?)\]\s*(.*)$/);b.lines.push({t:tm?tSec(tm[1]):null,ru:tm?tm[2]:x,tr:''})}
+    b.end=j;out.push(b);i=j-1}
+  return out;
 }
+function audioBlockHtml(b){
+  return`<div class="rd" data-media="${esc(b.id)}">${b.title?`<b>🎧 ${esc(b.title)}</b>`:'<b>🎧 ฟังเสียงเจ้าของภาษา</b>'}<audio controls preload="none" data-mid="${esc(b.id)}"></audio><span class="small mute" data-mst="${esc(b.id)}">กำลังโหลดเสียง…</span>
+  ${b.lines.map((x,k)=>`<button class="rl ru" data-act="seek" data-t="${x.t==null?'':x.t}" data-k="${k}">${x.t!=null?`<span class="rt">${fmtT(x.t)}</span>`:''}${esc(x.ru)}</button>${x.tr?`<div class="rtr">${esc(x.tr)}</div>`:''}`).join('')}
+  <p class="small mute" style="margin:6px 0 0">กดที่ประโยคเพื่อฟังตั้งแต่ประโยคนั้น ประโยคที่กำลังเล่นจะมีแถบสีเหลือง</p></div>`;
+}
+function richText(s){
+  const L=String(s||'').split('\n'),blocks=parseAudioBlocks(s),out=[];
+  const at={};blocks.forEach(b=>at[b.start]=b);
+  for(let i=0;i<L.length;i++){
+    if(at[i]){out.push(audioBlockHtml(at[i]));i=at[i].end-1;continue}
+    const line=L[i],t=line.trim();
+    if(/^(https:\/\/\S+|tts:.+)$/i.test(t)){out.push(mediaHtml(t));continue}
+    if(/^[—–]\s*/.test(t)&&t.length>2){out.push(`<div class="dl"><button data-act="say" data-arg="${esc(t.replace(/^[—–]\s*/,''))}" aria-label="ฟังประโยคนี้">▶</button><span class="ru">${linkify(t)}</span></div>`);continue}
+    if(/^~/.test(t)){out.push(`<div class="tr">${linkify(t.replace(/^~\s*/,''))}</div>`);continue}
+    if(/^##\s/.test(t)){out.push(`<h3 style="margin:14px 0 4px">${linkify(t.replace(/^##\s*/,''))}</h3>`);continue}
+    out.push(linkify(line)+'<br>')}
+  return out.join('');
+}
+/* โหลดไฟล์เสียงผ่านเซิร์ฟเวอร์ (ไม่ต้องเปิด Google Drive บนเครื่องนักเรียน) */
+const mediaCache={};
+function loadMedia(id){
+  if(!mediaCache[id])mediaCache[id]=api('media',{id}).then(r=>{const bin=atob(r.data),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return URL.createObjectURL(new Blob([u],{type:r.mime}))}).catch(e=>{delete mediaCache[id];throw e});
+  return mediaCache[id];
+}
+function hydrateMedia(root){
+  (root||document).querySelectorAll('audio[data-mid]:not([src])').forEach(a=>{const id=a.dataset.mid,st=document.querySelector(`[data-mst="${id}"]`);
+    loadMedia(id).then(u=>{a.src=u;if(st)st.textContent=''}).catch(e=>{if(st)st.textContent='โหลดเสียงไม่สำเร็จ: '+e.message})});
+}
+document.addEventListener('timeupdate',e=>{const a=e.target;if(!a.dataset||!a.dataset.mid)return;const box=a.closest('.rd,.tm');if(!box)return;
+  const ls=[...box.querySelectorAll('.rl')];let cur=-1;ls.forEach((b,k)=>{const t1=parseFloat(b.dataset.t);if(!isNaN(t1)&&t1<=a.currentTime+0.05)cur=k});
+  ls.forEach((b,k)=>b.classList.toggle('cur',k===cur))},true);
 const SURVEY_DEFAULT=['เนื้อหาบทเรียนเข้าใจง่าย','แบบทดสอบสอดคล้องกับเนื้อหา','ระบบใช้งานง่าย','นักเรียนสนใจเรียนภาษารัสเซียมากขึ้น','นักเรียนพึงพอใจต่อระบบโดยรวม'];
 
 /* ---------- data layer: Google Apps Script ---------- */
@@ -236,7 +277,7 @@ function renderNav(){
   $('#mini').textContent=mini?'»':'«';$('#mini').title=mini?t('expand'):t('collapse');$('#mini').setAttribute('aria-label',$('#mini').title);
 }
 function render(){
-  _la=null;renderNav();
+  _la=null;renderNav();setTimeout(()=>hydrateMedia(app),0);
   if(!me)return viewLogin();
   const V={home:viewHome,lessons:me.role==='student'?viewStudentLessons:viewLessons,lesson:viewLesson,edit:viewEditLesson,quizzes:viewQuizzes,tests:me.role==='student'?viewStudentTests:viewQuizzes,grade:viewGrade,take:viewTake,result:viewResult,myscore:viewMyScore,users:viewUsers,report:viewReport,settings:viewSettings};
   (V[view]||viewHome)();
@@ -472,6 +513,26 @@ function parseBank(t){let cur='lex';const out=[];
     out.push(it)}
   return out}
 const bankStat=b=>SKILLS.map(([k])=>[k,(b||[]).filter(x=>(x.skill||'lex')===k).length]).filter(x=>x[1]).map(([k,n])=>SKILL_HEAD[k]+' '+n).join(' · ');
+let TM=null;
+function openTiming(){
+  const bl=parseAudioBlocks($('#e6').value);if(!bl.length)return toast('ยังไม่มีไฟล์เสียงในเนื้อหา กด "แทรกไฟล์เสียง" ก่อน');
+  const pick=bl.length>1?`<label for="tmsel">เลือกไฟล์เสียง</label><select id="tmsel">${bl.map((b,i)=>`<option value="${i}">${esc(b.title||b.id)}</option>`).join('')}</select>`:'';
+  $('#tm').innerHTML=`<div class="card tm">${pick}<div id="tmbody"></div></div>`;
+  const show=i=>{const b=bl[i];TM={i,b,k:-1,times:b.lines.map(x=>x.t)};
+    $('#tmbody').innerHTML=`<h3>⏱ ตั้งเวลา: ${esc(b.title||b.id)}</h3><audio controls data-mid="${esc(b.id)}"></audio><span class="small mute" data-mst="${esc(b.id)}">กำลังโหลดเสียง…</span>
+    <p class="row"><button type="button" class="pri" data-act="tmstart">▶ เริ่มจากต้น</button><button type="button" class="pri" data-act="tmnext" id="tmn">ประโยคถัดไป (Space)</button><button type="button" data-act="tmsave">✓ ใช้เวลานี้</button></p>
+    <div id="tml">${b.lines.map((x,k)=>`<button type="button" class="rl ru" data-act="seek" data-t="${x.t==null?'':x.t}"><span class="rt" id="tmt${k}">${x.t==null?'–':fmtT(x.t)}</span>${esc(x.ru)}</button>`).join('')}</div>`;
+    hydrateMedia($('#tmbody'))};
+  show(0);if($('#tmsel'))$('#tmsel').onchange=e=>show(+e.target.value);
+  $('#tm').scrollIntoView({behavior:'smooth'});
+}
+function tmStart(){const a=$('#tmbody audio');if(!a.src)return toast('เสียงยังโหลดไม่เสร็จ');a.currentTime=0;TM.k=0;TM.times=TM.b.lines.map(()=>null);TM.times[0]=0;
+  TM.b.lines.forEach((_,k)=>{$('#tmt'+k).textContent='–';$('#tmt'+k).parentElement.dataset.t=''});$('#tmt0').textContent=fmtT(0);$('#tmt0').parentElement.dataset.t='0';a.play();$('#tmn').focus()}
+function tmNext(){const a=$('#tmbody audio');if(!TM||TM.k<0)return toast('กด "เริ่มจากต้น" ก่อน');if(TM.k>=TM.b.lines.length-1)return toast('ถึงประโยคสุดท้ายแล้ว กด "ใช้เวลานี้"');
+  TM.k++;const t1=Math.round(a.currentTime*10)/10;TM.times[TM.k]=t1;$('#tmt'+TM.k).textContent=fmtT(t1);$('#tmt'+TM.k).parentElement.dataset.t=t1}
+function tmSave(){if(!TM)return;const ta=$('#e6'),L=ta.value.split('\n');let k=0;
+  for(let j=TM.b.start+1;j<TM.b.end;j++){const x=L[j].trim();if(/^~/.test(x)||!x)continue;const tx=TM.times[k++];const body=x.replace(/^\[\d+:\d{1,2}(?:\.\d+)?\]\s*/,'');L[j]=(tx!=null?'['+fmtT(tx)+'] ':'')+body}
+  ta.value=L.join('\n');toast('ใส่เวลาในเนื้อหาแล้ว กดบันทึกบทเรียนเพื่อเก็บ');$('#tm').innerHTML=''}
 function viewEditLesson(){
   const l=arg==='new'?{level:levels()[0],order:S.lessons.length+1,published:false,vocab:[],bank:[]}:byId('lessons',arg);if(!l)return go('lessons');
   app.innerHTML=`<p><button data-go="lessons">← บทเรียนทั้งหมด</button></p><h1>${l.id?'แก้ไขบทเรียน':'เพิ่มบทเรียน'}</h1>
@@ -480,6 +541,8 @@ function viewEditLesson(){
   <label for="e4">ชื่อบทเรียน</label><input id="e4" required value="${esc(l.title||'')}">
   <label for="e5">จุดประสงค์การเรียนรู้</label><textarea id="e5" style="min-height:70px">${esc(l.objectives||'')}</textarea>
   <label for="e6">เนื้อหาบทเรียน</label><p class="small mute" style="margin:0 0 4px">พิมพ์ได้อิสระ วางลิงก์ YouTube หรือ Google Drive ไว้บรรทัดเดียวจะแสดงเป็นคลิป ลิงก์เว็บอื่นกดเปิดได้ ขึ้นบรรทัดด้วย ## เพื่อทำหัวข้อย่อย</p><textarea id="e6" style="min-height:200px">${esc(l.content||'')}</textarea>
+  <div class="row" style="margin-top:6px"><button type="button" data-act="upaudio">🎧 แทรกไฟล์เสียงเจ้าของภาษา</button><button type="button" data-act="timing">⏱ ตั้งเวลาประโยคให้ตรงกับเสียง</button><input type="file" id="upf" accept="audio/*" style="display:none"><span class="small mute" id="upst"></span></div>
+  <details class="small mute"><summary>วิธีใช้ไฟล์เสียงอ่านตาม (กดเพื่อดู)</summary><p>1. กด "แทรกไฟล์เสียงเจ้าของภาษา" แล้วเลือกไฟล์ mp3 หรือ m4a (ไม่เกิน 15 MB) ระบบเก็บไฟล์ใน Google Drive ของครู และใส่บรรทัด audio:… ในเนื้อหาให้<br>2. ใต้บรรทัด audio: พิมพ์ประโยคภาษารัสเซียบรรทัดละ 1 ประโยค ใส่คำแปลในบรรทัดถัดไปโดยขึ้นต้นด้วย ~ จบบล็อกด้วยบรรทัดว่าง<br>3. กด "ตั้งเวลาประโยค" แล้วกดเล่น เมื่อได้ยินประโยคถัดไปเริ่ม ให้กดปุ่ม "ประโยคถัดไป" (หรือกด Space) ระบบจะใส่เวลา [m:ss] หน้าประโยคให้ นักเรียนจะเห็นประโยคที่กำลังเล่นเป็นแถบสีเหลือง</p></details><div id="tm"></div>
   <label><input type="checkbox" id="e7" style="width:auto" ${l.published?'checked':''}> เผยแพร่ให้นักเรียนเห็น</label></div>
   <div class="card"><h3>คำศัพท์</h3><p class="small mute">บรรทัดละ 1 คำ: รัสเซีย | ความหมาย (ไม่ต้องใส่คำอ่านภาษาไทย นักเรียนฟังเสียงจากปุ่ม 🔊) ระบบใช้คำศัพท์นี้สร้างแบบฝึกสะกดคำและข้อสอบคำศัพท์อัตโนมัติ</p><textarea id="e8" class="ru" style="min-height:160px" placeholder="привет | สวัสดี (กันเอง)">${esc(vocabText(l.vocab))}</textarea></div>
   <div class="card"><h3>แบบฝึกหัดประจำบท</h3><details class="small mute"><summary>วิธีเขียนแบบฝึกหัด (กดเพื่อดู)</summary><p>ข้อละ 1 ย่อหน้า เว้นบรรทัดว่างระหว่างข้อ บรรทัดแรกเป็นคำถาม บรรทัดต่อไปเป็นตัวเลือก ใส่ * หน้าตัวเลือกที่ถูก<br>
@@ -489,6 +552,14 @@ function viewEditLesson(){
 บรรทัดที่ขึ้นต้นด้วย = คือคำตอบของข้อสะกดคำ ให้นักเรียนพิมพ์เอง ระบบตรวจอัตโนมัติ (ไม่สนตัวพิมพ์ใหญ่เล็ก ё/е และเครื่องหมายวรรคตอน) ใส่ได้หลายบรรทัดถ้ามีคำตอบที่ถูกหลายแบบ<br>
 ข้อที่ไม่มีตัวเลือกคือข้อเขียน (Письмо) หรือข้อพูด (Говорение) ครูเป็นผู้ตรวจ ใส่ !5 เพื่อกำหนดคะแนนเต็ม</p></details><textarea id="e9" style="min-height:240px" placeholder="คำว่า &quot;Спасибо&quot; แปลว่าอะไร&#10;*ขอบคุณ&#10;ขอโทษ&#10;สวัสดี&#10;ลาก่อน">${esc(bankText(l.bank))}</textarea><p class="small mute" id="bc"></p></div>
   <p class="row"><button class="pri">บันทึก</button>${l.id?'<button type="button" class="red" data-act="dellesson">ลบบทเรียน</button>':''}</p></form>`;
+  $('#upf').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>15e6)return toast('ไฟล์ใหญ่เกิน 15 MB');
+    $('#upst').textContent='กำลังอัปโหลด '+f.name+' …';
+    try{const data=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(f)});
+      const up=await api('uploadMedia',{name:f.name,mime:f.type||'audio/mpeg',data});
+      const ta=$('#e6'),pos=ta.selectionStart??ta.value.length,before=ta.value.slice(0,pos),after=ta.value.slice(pos);
+      const block=(before&&!before.endsWith('\n\n')?(before.endsWith('\n')?'\n':'\n\n'):'')+'audio:'+up.id+' | '+f.name.replace(/\.[^.]+$/,'')+'\nพิมพ์ประโยคภาษารัสเซียบรรทัดละ 1 ประโยคแทนบรรทัดนี้\n~ คำแปลภาษาไทย\n\n';
+      ta.value=before+block+after;ta.focus();$('#upst').textContent='แทรกแล้ว: '+f.name+' (อย่าลืมกดบันทึกบทเรียน)'}
+    catch(err){$('#upst').textContent='';toast('อัปโหลดไม่สำเร็จ: '+err.message)}finally{e.target.value=''}};
   const cnt=()=>{const b=parseBank($('#e9').value);$('#bc').textContent='อ่านได้ '+b.length+' ข้อ'+(b.length?' ('+bankStat(b)+')':'')};cnt();$('#e9').oninput=cnt;
   $('#ef').onsubmit=async e=>{e.preventDefault();
     const o={...l,level:$('#e1').value,order:+$('#e2').value||1,headword:$('#e3').value.trim(),title:$('#e4').value.trim(),objectives:$('#e5').value,content:$('#e6').value,published:$('#e7').checked,vocab:parseVocab($('#e8').value),bank:parseBank($('#e9').value),updated:Date.now()};
@@ -679,6 +750,12 @@ document.addEventListener('click',async e=>{
   const a=b.dataset.arg;
   try{switch(b.dataset.act){
     case'menu':document.body.classList.toggle('navopen');break;
+    case'seek':{const box=b.closest('.rd,.tm'),au=box&&box.querySelector('audio');const t1=parseFloat(b.dataset.t);if(!au||isNaN(t1))return;if(!au.src)return toast('เสียงยังโหลดไม่เสร็จ');au.currentTime=t1;au.play();break}
+    case'upaudio':$('#upf').click();break;
+    case'timing':openTiming();break;
+    case'tmstart':tmStart();break;
+    case'tmnext':tmNext();break;
+    case'tmsave':tmSave();break;
     case'mini':{const m=!document.body.classList.contains('mini');document.body.classList.toggle('mini',m);store.set('ru_mini',m?'1':'0');renderNav();break}
     case'navgrp':{if(document.body.classList.contains('mini'))return go(a,levels()[0]);const open=b.getAttribute('aria-expanded')==='true';store.set('ru_grp_'+a,open?'0':'1');if(open&&view===a){view='home';arg=null;render()}else renderNav();break}
     case'saveann':{const id=a;await put('settings',{id,text:$('#ann1').value.trim(),at:Date.now(),by:me.name});toast('บันทึกประกาศแล้ว');break}
