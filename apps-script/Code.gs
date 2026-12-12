@@ -119,6 +119,11 @@ function hash_(u, p) {
   return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, u + ':' + p, Utilities.Charset.UTF_8)
     .map(b => ('0' + (b & 255).toString(16)).slice(-2)).join('');
 }
+/* ชื่อโรงเรียนเทียบแบบยืดหยุ่น: ไม่สนช่องว่าง คำนำหน้า "โรงเรียน"/"รร." และตัวพิมพ์ */
+function schoolKey_(s) { return String(s || '').normalize('NFC').replace(/\s+/g, '').replace(/^(โรงเรียน|ร\.?ร\.?)/, '').toLowerCase(); }
+function sameSchool_(a, b) { const k = schoolKey_(a); return !!k && k === schoolKey_(b); }
+/* ใช้ชื่อโรงเรียนที่มีในระบบอยู่แล้วถ้าตรงกัน เพื่อไม่ให้รายงานแยกเป็นหลายโรงเรียน */
+function canonSchool_(s, users) { s = String(s || '').trim(); if (!s) return ''; const u = (users || []).find(x => x.school && sameSchool_(x.school, s)); return u ? u.school : s; }
 function safeUser_(u) { const o = Object.assign({}, u); delete o.pw; return o; }
 /* โทเคนแบบลงลายมือชื่อ (HMAC): ไม่ต้องเก็บในแคช จึงไม่หลุดเมื่อรีเฟรชหรือปิดเบราว์เซอร์
    รูปแบบ uid.เวลาออก.ลายเซ็น  ลายเซ็นผูกกับรหัสผ่าน เปลี่ยนรหัสผ่านแล้วโทเคนเก่าใช้ไม่ได้ */
@@ -174,7 +179,7 @@ function api(token, action, p) {
   const reader = staff || me.role === 'exec';
   p = p || {};
   // ครู: จัดการได้เฉพาะนักเรียนในโรงเรียนของตัวเอง
-  const ownStudent = u => !!u && (admin || (teacher && u.role === 'student' && u.school === me.school));
+  const ownStudent = u => !!u && (admin || (teacher && u.role === 'student' && sameSchool_(u.school, me.school)));
   switch (action) {
     case 'boot': return boot_(me, reader);
     case 'view': return withLock_(() => {
@@ -205,7 +210,7 @@ function api(token, action, p) {
           if (old && !ownStudent(old)) throw new Error('แก้ไขได้เฉพาะนักเรียนในโรงเรียนของตัวเอง');
           o.role = 'student'; o.school = me.school; o.suspended = old ? !!old.suspended : false;
         }
-        if (p.c === 'users') { o.username = String(o.username || '').trim().toLowerCase(); const old = readAll_('users').find(x => x.id === o.id); o.pw = old ? old.pw : hash_(o.username, Math.random().toString().slice(2, 8)); if (me.role !== 'admin' && o.role === 'admin') throw new Error('ไม่อนุญาต'); }
+        if (p.c === 'users') { o.username = String(o.username || '').trim().toLowerCase(); const old = readAll_('users').find(x => x.id === o.id); o.pw = old ? old.pw : hash_(o.username, Math.random().toString().slice(2, 8)); if (me.role !== 'admin' && o.role === 'admin') throw new Error('ไม่อนุญาต'); if (admin) o.school = canonSchool_(o.school, readAll_('users').filter(x => x.id !== o.id)); }
         const r = put_(p.c, o); return p.c === 'users' ? safeUser_(r) : r;
       });
     }
@@ -229,7 +234,7 @@ function api(token, action, p) {
       (p.rows || []).forEach(r => {
         const un = String(r[0] || '').trim().toLowerCase(); if (!un || !r[1] || have[un]) return; have[un] = 1;
         const role = !admin ? 'student' : (['teacher', 'exec', 'admin'].indexOf(r[5]) >= 0 ? r[5] : 'student');
-        add.push({ username: un, name: String(r[1]).trim(), school: admin ? String(r[2] || '').trim() : me.school, room: String(r[3] || '').trim(), role: role, pw: hash_(un, String(r[4] || un)), created: Date.now() });
+        add.push({ username: un, name: String(r[1]).trim(), school: admin ? canonSchool_(r[2], all.concat(add)) : me.school, room: String(r[3] || '').trim(), role: role, pw: hash_(un, String(r[4] || un)), created: Date.now() });
       });
       putMany_('users', add, { lessons: {}, users: {} });
       return { added: add.length, skipped: (p.rows || []).length - add.length, users: add.map(safeUser_) };
@@ -259,8 +264,9 @@ function api(token, action, p) {
 
 /* การเปิด/ปิดบทเรียนและแบบทดสอบรายโรงเรียน (ครูตั้งได้เฉพาะโรงเรียนตัวเอง)
    เก็บใน settings id = sch_<โรงเรียน> รูปแบบ { lessons: {id: true/false}, quizzes: {id: true/false} } ไม่มีค่า = ใช้ค่าของแอดมิน */
+function schoolRec_(school, settings) { return settings.find(x => x.id === 'sch_' + school) || settings.find(x => String(x.id).indexOf('sch_') === 0 && sameSchool_(String(x.id).slice(4), school)); }
 function schoolOv_(school, settings) {
-  const s = (settings || readAll_('settings')).find(x => x.id === 'sch_' + school);
+  const s = schoolRec_(school, settings || readAll_('settings'));
   return { lessons: (s && s.lessons) || {}, quizzes: (s && s.quizzes) || {} };
 }
 function applyOv_(school, lessons, quizzes, settings) {
@@ -273,7 +279,7 @@ function schoolToggle_(me, p) {
   if (!me.school) throw new Error('บัญชีครูยังไม่มีชื่อโรงเรียน ให้แอดมินใส่ชื่อโรงเรียนก่อน');
   return withLock_(() => {
     const settings = readAll_('settings'), id = 'sch_' + me.school;
-    const rec = settings.find(x => x.id === id) || { id: id, lessons: {}, quizzes: {} };
+    const rec = schoolRec_(me.school, settings) || { id: id, lessons: {}, quizzes: {} };
     rec.lessons = rec.lessons || {}; rec.quizzes = rec.quizzes || {};
     const on = !!p.on;
     if (p.kind === 'lesson') {
@@ -300,7 +306,7 @@ function boot_(me, reader) {
   }
   if (me.role === 'teacher') {
     // ครูเห็นเฉพาะนักเรียนในโรงเรียนของตัวเอง
-    const users = readAll_('users').filter(u => u.id === me.id || (u.role === 'student' && u.school === me.school));
+    const users = readAll_('users').filter(u => u.id === me.id || (u.role === 'student' && sameSchool_(u.school, me.school)));
     const ids = {}; users.forEach(u => ids[u.id] = 1);
     const own = x => ids[x.uid];
     return { me: safeUser_(me), users: users.map(safeUser_), lessons, quizzes, attempts: readAll_('attempts').filter(own), views: readAll_('views').filter(own), surveys: [], settings };

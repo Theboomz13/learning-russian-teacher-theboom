@@ -361,7 +361,9 @@ const surveyItems=()=>(S.settings.find(s=>s.id==='survey')?.items)||SURVEY_DEFAU
 /* ---------- student ---------- */
 /* ---------- หน้าแรกตามบทบาท ---------- */
 const DAY=864e5;
-const annFor=()=>[S.settings.find(x=>x.id==='ann_all'),S.settings.find(x=>x.id==='ann_'+(me.school||''))].filter(x=>x&&x.text);
+const schoolKey=s=>String(s||'').normalize('NFC').replace(/\s+/g,'').replace(/^(โรงเรียน|ร\.?ร\.?)/,'').toLowerCase();
+const sameSchool=(a,b)=>{const k=schoolKey(a);return!!k&&k===schoolKey(b)};
+const annFor=()=>[S.settings.find(x=>x.id==='ann_all'),S.settings.find(x=>x.id==='ann_'+(me.school||''))||S.settings.find(x=>String(x.id).startsWith('ann_')&&x.id!=='ann_all'&&sameSchool(x.id.slice(4),me.school))].filter(x=>x&&x.text);
 const annHtml=()=>annFor().map(x=>`<div class="ann"><b>📢 ประกาศ</b> <span class="small mute">${esc(x.by||'')} · ${fdate(x.at)}</span><div style="white-space:pre-wrap;margin-top:4px">${linkify(x.text)}</div></div>`).join('');
 const greetWord=()=>{const h=new Date().getHours();return h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер'};
 function wordOfDay(){
@@ -680,10 +682,11 @@ function itemAnalysis(qid){
 
 /* ---------- users ---------- */
 function viewUsers(){
+  window.__ed=null;
   const U=[...S.users].sort((a,b)=>(a.role+a.school+a.room+a.username).localeCompare(b.role+b.school+b.room+b.username));
   const adm=me.role==='admin';
   const schools=[...new Set(S.users.map(u=>u.school).filter(Boolean))].sort();
-  const rooms=[...new Set(S.users.filter(u=>adm||u.school===me.school).map(u=>u.room).filter(Boolean))].sort();
+  const rooms=[...new Set(S.users.filter(u=>adm||sameSchool(u.school,me.school)).map(u=>u.room).filter(Boolean))].sort();
   app.innerHTML=`<h1>ผู้ใช้</h1>${adm?'':`<p class="mute">แสดงและเพิ่มได้เฉพาะนักเรียนของ ${esc(me.school||'โรงเรียนของคุณ')} ครูตั้งรหัสผ่านใหม่และระงับ/เปิดใช้งานบัญชีนักเรียนได้ การลบบัญชีถาวรทำได้เฉพาะแอดมิน เพื่อไม่ให้คะแนนและข้อมูลวิจัยหาย</p>`}
   <form class="card" id="uf"><h3>เพิ่มผู้ใช้ทีละคน</h3>
   <div class="row"><div><label for="u_role">บทบาท</label><select id="u_role">${adm?['student','teacher','exec','admin'].map(r=>`<option value="${r}">${ROLE[r]}</option>`).join(''):'<option value="student">นักเรียน</option>'}</select></div>
@@ -696,10 +699,18 @@ function viewUsers(){
   <details class="card"><summary><b>เพิ่มหลายคนพร้อมกัน (วางจาก Excel)</b></summary><p class="small mute">บรรทัดละ 1 คน คั่นด้วยจุลภาคหรือแท็บ: ชื่อผู้ใช้, ชื่อ-สกุล, โรงเรียน, ห้อง, รหัสผ่าน${adm?', บทบาท (student / teacher / exec / admin ไม่ใส่ = student)':' (โรงเรียนจะเป็นโรงเรียนของคุณเสมอ)'}</p>
   <textarea id="bu" placeholder="s1001, ด.ญ.ตัวอย่าง ใจดี, โรงเรียนกมลาไสย, ม.4/1, 123456"></textarea><p><button class="pri" data-act="bulk">เพิ่มผู้ใช้</button></p></details>
   <div class="card scroll"><table class="stack"><thead><tr><th>ชื่อผู้ใช้</th><th>ชื่อ</th><th>บทบาท</th><th>โรงเรียน</th><th>ห้อง</th><th>เข้าล่าสุด</th><th></th></tr></thead><tbody>
-  ${U.map(u=>`<tr${u.suspended?' style="opacity:.6"':''}><td>${esc(u.username)}${u.suspended?' <span class="pill red">ระงับ</span>':''}</td><td>${esc(u.name)}</td><td>${ROLE[u.role]||esc(u.role)}</td><td>${esc(u.school)}</td><td>${esc(u.room)}</td><td>${fdate(u.lastLogin)}</td><td style="white-space:nowrap">${u.id!==me.id&&(adm||u.role==='student')?`<button data-act="resetpw" data-arg="${esc(u.id)}">ตั้งรหัสใหม่</button>`:''}${u.id!==me.id&&(adm||u.role==='student')?` <button data-act="suspend" data-arg="${esc(u.id)}">${u.suspended?'เปิดใช้งาน':'ระงับ'}</button>`:''}${u.id!==me.id&&adm?` <button class="red" data-act="deluser" data-arg="${esc(u.id)}">ลบ</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
+  ${U.map(u=>`<tr${u.suspended?' style="opacity:.6"':''}><td>${esc(u.username)}${u.suspended?' <span class="pill red">ระงับ</span>':''}</td><td>${esc(u.name)}</td><td>${ROLE[u.role]||esc(u.role)}</td><td>${esc(u.school)}</td><td>${esc(u.room)}</td><td>${fdate(u.lastLogin)}</td><td style="white-space:nowrap">${adm?`<button data-act="edituser" data-arg="${esc(u.id)}" title="แก้ไขชื่อ โรงเรียน ห้อง บทบาท">✏️ แก้ไข</button> `:''}${u.id!==me.id&&(adm||u.role==='student')?`<button data-act="resetpw" data-arg="${esc(u.id)}">ตั้งรหัสใหม่</button>`:''}${u.id!==me.id&&(adm||u.role==='student')?` <button data-act="suspend" data-arg="${esc(u.id)}">${u.suspended?'เปิดใช้งาน':'ระงับ'}</button>`:''}${u.id!==me.id&&adm?` <button class="red" data-act="deluser" data-arg="${esc(u.id)}">ลบ</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
 }
+function editUser(id){const u=byId('users',id);if(!u)return;window.__ed=id;
+  $('#uf h3').textContent='แก้ไขผู้ใช้: '+u.username;$('#u_role').value=u.role;$('#u_name').value=u.name||'';$('#u_un').value=u.username;$('#u_un').disabled=true;
+  $('#u_pw').value='';$('#u_pw').disabled=true;$('#u_pw').placeholder='เปลี่ยนรหัสผ่านใช้ปุ่ม ตั้งรหัสใหม่';$('#u_school').value=u.school||'';$('#u_room').value=u.room||'';
+  const b=$('[data-act=adduser]');b.textContent='บันทึกการแก้ไข';if(!$('[data-act=canceledit]'))b.insertAdjacentHTML('afterend',' <button type="button" data-act="canceledit">ยกเลิก</button>');
+  $('#uf').scrollIntoView({behavior:'smooth'});$('#u_name').focus()}
 async function addOneUser(b){
   const v=id=>$('#'+id).value.trim();const un=v('u_un').toLowerCase(),name=v('u_name');
+  if(window.__ed){const old=byId('users',window.__ed);if(!old||!name)return toast('ใส่ชื่อ-สกุลให้ครบ');b.disabled=true;
+    try{const r=await api('put',{c:'users',o:{...old,name,role:$('#u_role').value,school:v('u_school'),room:v('u_room')}});upsert('users',r);window.__ed=null;render();toast('บันทึกการแก้ไข '+r.username+' แล้ว · โรงเรียน: '+(r.school||'-'))}
+    finally{b.disabled=false}return}
   if(!un||!name)return toast('ใส่ชื่อ-สกุลและชื่อผู้ใช้ให้ครบ');
   if(S.users.some(u=>u.username===un))return toast('ชื่อผู้ใช้ "'+un+'" มีอยู่แล้ว');
   const pw=v('u_pw')||String(Math.floor(100000+Math.random()*900000));
@@ -861,6 +872,8 @@ document.addEventListener('click',async e=>{
     case'navgrp':{if(document.body.classList.contains('mini'))return go(a,levels()[0]);const open=b.getAttribute('aria-expanded')==='true';store.set('ru_grp_'+a,open?'0':'1');if(open&&view===a){view='home';arg=null;render()}else renderNav();break}
     case'saveann':{const id=a;await put('settings',{id,text:$('#ann1').value.trim(),at:Date.now(),by:me.name});toast('บันทึกประกาศแล้ว');break}
     case'adduser':await addOneUser(b);break;
+    case'edituser':editUser(a);break;
+    case'canceledit':window.__ed=null;render();break;
     case'logout':me=null;store.del('ru_tok');token=null;needSetup=false;go('home');break;
     case'spcheck':{const l=byId('lessons',a);let ok=0;(l.vocab||[]).forEach((v,i)=>{const x=$(`[data-sp="${i}"]`).value,r=$('#spr'+i);if(!x.trim()){r.textContent='';return}
       if(normRu(x)===normRu(v.ru)){ok++;r.innerHTML='<span class="pill ok">ถูก</span>'}else r.innerHTML=`<span class="pill red">ยังไม่ถูก</span> ${hasLatin(x)?'มีตัวอักษรอังกฤษปน ':''}ที่ถูกคือ <b class="ru">${esc(v.ru)}</b>`});
