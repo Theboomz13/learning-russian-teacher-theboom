@@ -135,6 +135,7 @@ body.out main{max-width:none;padding:0}
 .hero .bnr::after{content:"";position:absolute;left:14%;right:14%;bottom:-10px;height:22px;border-radius:50%;background:#0b1d50;opacity:.35;filter:blur(12px)}
 @keyframes float3{0%,100%{transform:rotateX(4deg) rotateY(-6deg) translateY(0)}50%{transform:rotateX(-2deg) rotateY(6deg) translateY(-8px)}}
 @keyframes shine{0%,100%{background-position:130% 0}50%{background-position:-30% 0}}
+.rel{width:auto;min-width:0;padding:6px 8px;border-radius:8px;font-size:14px}.rel-off{background:#f1f3f8}.rel-teachers{background:#fff6dc;border-color:#e8c45a}.rel-all{background:#e3f4ea;border-color:#57b07c}
 .welcome{display:flex;align-items:center;gap:18px;background:linear-gradient(120deg,#1d3f9a,#2c56c4 60%,#6f8fe6);color:#fff;border-radius:16px;padding:16px 18px;margin-bottom:14px;overflow:hidden}
 .welcome .wt{flex:1;min-width:0}.welcome .head{color:#fff;opacity:.9;margin:0;font-size:clamp(26px,5vw,40px)}.welcome h1{color:#fff;margin:2px 0 4px}.welcome .wq{opacity:.9;font-size:14px;margin:0}
 .welcome{overflow:visible}.welcome img{width:min(270px,36%);height:auto;aspect-ratio:3/2;margin:-26px -6px -22px 0;filter:drop-shadow(0 2px 0 #0b1d50) drop-shadow(0 10px 14px #0b1d5088);transform:rotate(1.5deg);flex:none}
@@ -543,26 +544,32 @@ function lessonFixPlan(){
     const keep=[...g].sort((a,b)=>lessonUse(b.id)-lessonUse(a.id)||(b.updated||0)-(a.updated||0))[0];
     g.filter(l=>l!==keep).forEach(l=>{if(lessonUse(l.id))notes.push(`"${l.title}" ซ้ำ แต่มีคะแนนนักเรียนแล้ว จึงเก็บไว้`);else drop.push(l)});
     drop.filter(l=>g.includes(l)).length&&notes.push(`"${keep.title}" มี ${g.length} ชุด จะเก็บไว้ 1 ชุด (ใช้เนื้อหาฉบับใหม่ล่าสุด)`);
-    keeps.push({keep,src:newest!==keep?newest:null,pub:g.some(l=>l.published)})});
+    keeps.push({keep,src:newest!==keep?newest:null,pub:g.some(l=>l.published),rel:['all','teachers','off'].find(r=>g.some(l=>relOf(l)===r))})});
   return{reorder,drop,notes,keeps,n:reorder.length+drop.length};
 }
 async function fixLessons(){
   const fx=lessonFixPlan();let n=0;
-  for(const k of fx.keeps){const src=k.src||k.keep;const o={...k.keep,...src,id:k.keep.id,published:k.pub,order:unitNo(src.title)??src.order,updated:Date.now()};await put('lessons',o);n++}
+  for(const k of fx.keeps){const src=k.src||k.keep;const o={...k.keep,...src,id:k.keep.id,published:k.rel==='all',release:k.rel,order:unitNo(src.title)??src.order,updated:Date.now()};await put('lessons',o);n++}
   for(const l of fx.drop){await del('lessons',l.id);n++}
   for(const[l,u] of lessonFixPlan().reorder){const cur=byId('lessons',l.id);if(cur){await put('lessons',{...cur,order:u});n++}}
   return n;
 }
+const REL={off:['🔒','ปิด (ฉบับร่าง)'],teachers:['👩‍🏫','เปิดให้ครู'],all:['🌐','เปิดให้ครูและนักเรียนทั้งหมด']};
+const relOf=l=>['off','teachers','all'].includes(l.release)?l.release:(l.published?'all':'off');
+function relSel(l){const r=relOf(l);return`<select data-rel="${esc(l.id)}" class="rel rel-${r}" aria-label="การเปิดบทเรียน ${esc(l.title)}">${Object.entries(REL).map(([k,[i,t]])=>`<option value="${k}" ${k===r?'selected':''}>${i} ${t}</option>`).join('')}</select>`}
 function viewLessons(){
-  if(me.role!=='admin'){app.innerHTML=`<h1>บทเรียน</h1><p class="small mute">กดสวิตช์เพื่อเปิดหรือปิดบทเรียน <b>เฉพาะนักเรียนของ ${esc(me.school||'โรงเรียนของคุณ')}</b> ไม่กระทบโรงเรียนอื่น การเพิ่ม แก้ไข และลบบทเรียนทำได้เฉพาะแอดมิน</p>
+  if(me.role!=='admin'){const TL=lessonsSorted().filter(l=>!l.adminOff);app.innerHTML=`<h1>บทเรียน</h1><p class="small mute">ที่นี่มีเฉพาะบทเรียนที่แอดมินตรวจเรียบร้อยและเปิดให้ครูแล้ว กดสวิตช์เพื่อเปิดหรือปิดบทเรียน <b>เฉพาะนักเรียนของ ${esc(me.school||'โรงเรียนของคุณ')}</b> ไม่กระทบโรงเรียนอื่น การเพิ่ม แก้ไข และลบบทเรียนทำได้เฉพาะแอดมิน</p>
     <div class="card"><table class="stack"><thead><tr><th>ระดับ</th><th>บทที่</th><th>ชื่อบทเรียน</th><th>สถานะ</th><th></th></tr></thead><tbody>
-    ${lessonsSorted().map(l=>`<tr><td>${esc(l.level)}</td><td>${esc(l.order)}</td><td><b>${esc(l.title)}</b></td><td><label class="sw"><input type="checkbox" data-pub="${esc(l.id)}" ${l.published?'checked':''} aria-label="เปิดบทเรียน ${esc(l.title)} สำหรับโรงเรียนของฉัน"><span>${l.published?'เปิด':'ปิด'}</span></label></td><td><button data-go="lesson" data-arg="${esc(l.id)}">ดู</button></td></tr>`).join('')||'<tr><td colspan="5">ยังไม่มีบทเรียน</td></tr>'}</tbody></table></div>`;return}
+    ${TL.map(l=>`<tr><td>${esc(l.level)}</td><td>${esc(l.order)}</td><td><b>${esc(l.title)}</b><div class="small mute">${l.release==='teachers'?'👩‍🏫 แอดมินเปิดให้ครู ครูเปิดให้นักเรียนเอง':'🌐 แอดมินเปิดให้ทุกโรงเรียน'}</div></td><td><label class="sw"><input type="checkbox" data-pub="${esc(l.id)}" ${l.published?'checked':''} aria-label="เปิดบทเรียน ${esc(l.title)} สำหรับโรงเรียนของฉัน"><span>${l.published?'เปิด':'ปิด'}</span></label></td><td><button data-go="lesson" data-arg="${esc(l.id)}">ดู</button></td></tr>`).join('')||'<tr><td colspan="5">ยังไม่มีบทเรียนที่แอดมินเปิดให้ครู</td></tr>'}</tbody></table></div>`;return}
   const fx=lessonFixPlan();
   app.innerHTML=`<div class="row"><h1>บทเรียน</h1><button class="pri" data-go="edit" data-arg="new">+ เพิ่มบทเรียน</button></div>
-  <p class="small mute">กดสวิตช์ในช่องสถานะเพื่อเผยแพร่หรือซ่อนบทเรียนจากนักเรียนได้ทันที</p>
+  <div class="ann small"><b>การเปิดบทเรียนมี 3 แบบ</b> (เลือกในช่องสถานะ มีผลทันที)<br>🔒 <b>ปิด</b> = ฉบับร่าง ครูและนักเรียนไม่เห็น ·
+  👩‍🏫 <b>เปิดให้ครู</b> = ครูเห็นและเลือกเปิดให้นักเรียนโรงเรียนตัวเองเอง ·
+  🌐 <b>เปิดให้ครูและนักเรียนทั้งหมด</b> = ทุกโรงเรียนเห็นทันที (ครูยังปิดเฉพาะโรงเรียนตัวเองได้)<br>
+  ตอนนี้: ${Object.entries(REL).map(([k,[i,t]])=>`${i} ${t} ${S.lessons.filter(l=>relOf(l)===k).length} บท`).join(' · ')}</div>
   ${fx.n?`<div class="ann"><b>พบบทเรียนที่ลำดับไม่ตรงกับชื่อหรือซ้ำกัน ${fx.n} รายการ</b><div class="small">${fx.notes.map(esc).join('<br>')}</div><p style="margin:8px 0 0"><button class="pri" data-act="fixlessons">จัดระเบียบให้อัตโนมัติ</button> <span class="small mute">บทที่มีคะแนนนักเรียนแล้วจะถูกเก็บไว้ ระบบลบเฉพาะบทซ้ำที่ยังไม่มีใครใช้</span></p></div>`:''}
   <div class="card"><table class="stack"><thead><tr><th>ระดับ</th><th>บทที่</th><th>ชื่อบทเรียน</th><th class="n">คำศัพท์</th><th class="n">แบบฝึกหัด</th><th>สถานะ</th><th></th></tr></thead><tbody>
-  ${lessonsSorted().map(l=>`<tr><td>${esc(l.level)}</td><td>${esc(l.order)}</td><td><b>${esc(l.title)}</b></td><td class="n">${(l.vocab||[]).length}</td><td class="n">${(l.bank||[]).length}</td><td><label class="sw"><input type="checkbox" data-pub="${esc(l.id)}" ${l.published?'checked':''} aria-label="เผยแพร่ ${esc(l.title)}"><span>${l.published?'เผยแพร่':'ฉบับร่าง'}</span></label></td><td style="white-space:nowrap"><button data-go="edit" data-arg="${esc(l.id)}">แก้ไข</button> <button data-go="lesson" data-arg="${esc(l.id)}">ดู</button></td></tr>`).join('')||'<tr><td colspan="7">ยังไม่มีบทเรียน</td></tr>'}</tbody></table></div>`;
+  ${lessonsSorted().map(l=>`<tr><td>${esc(l.level)}</td><td>${esc(l.order)}</td><td><b>${esc(l.title)}</b></td><td class="n">${(l.vocab||[]).length}</td><td class="n">${(l.bank||[]).length}</td><td>${relSel(l)}</td><td style="white-space:nowrap"><button data-go="edit" data-arg="${esc(l.id)}">แก้ไข</button> <button data-go="lesson" data-arg="${esc(l.id)}">ดู</button></td></tr>`).join('')||'<tr><td colspan="7">ยังไม่มีบทเรียน</td></tr>'}</tbody></table></div>`;
 }
 const vocabText=v=>(v||[]).map(x=>[x.ru,x.th].join(' | ')).join('\n');
 const parseVocab=t=>String(t||'').split('\n').map(r=>r.split('|').map(s=>s.trim())).filter(r=>r[0]).map(r=>({ru:r[0],th:(r.length>2?r[2]:r[1])||''}));
@@ -613,7 +620,7 @@ function viewEditLesson(){
   <label for="e6">เนื้อหาบทเรียน</label><p class="small mute" style="margin:0 0 4px">พิมพ์ได้อิสระ วางลิงก์ YouTube หรือ Google Drive ไว้บรรทัดเดียวจะแสดงเป็นคลิป ลิงก์เว็บอื่นกดเปิดได้ ขึ้นบรรทัดด้วย ## เพื่อทำหัวข้อย่อย</p><textarea id="e6" style="min-height:200px">${esc(l.content||'')}</textarea>
   <div class="row" style="margin-top:6px"><button type="button" data-act="upaudio">🎧 แทรกไฟล์เสียงเจ้าของภาษา</button><button type="button" data-act="timing">⏱ ตั้งเวลาประโยคให้ตรงกับเสียง</button><input type="file" id="upf" accept="audio/*" style="display:none"><span class="small mute" id="upst"></span></div>
   <details class="small mute"><summary>วิธีใช้ไฟล์เสียงอ่านตาม (กดเพื่อดู)</summary><p>1. กด "แทรกไฟล์เสียงเจ้าของภาษา" แล้วเลือกไฟล์ mp3 หรือ m4a (ไม่เกิน 15 MB) ระบบเก็บไฟล์ใน Google Drive ของครู และใส่บรรทัด audio:… ในเนื้อหาให้<br>2. ใต้บรรทัด audio: พิมพ์ประโยคภาษารัสเซียบรรทัดละ 1 ประโยค ใส่คำแปลในบรรทัดถัดไปโดยขึ้นต้นด้วย ~ จบบล็อกด้วยบรรทัดว่าง<br>3. กด "ตั้งเวลาประโยค" แล้วกดเล่น เมื่อได้ยินประโยคถัดไปเริ่ม ให้กดปุ่ม "ประโยคถัดไป" (หรือกด Space) ระบบจะใส่เวลา [m:ss] หน้าประโยคให้ นักเรียนจะเห็นประโยคที่กำลังเล่นเป็นแถบสีเหลือง</p></details><div id="tm"></div>
-  <label><input type="checkbox" id="e7" style="width:auto" ${l.published?'checked':''}> เผยแพร่ให้นักเรียนเห็น</label></div>
+  <label for="e7">การเปิดบทเรียน</label><select id="e7" style="width:auto">${Object.entries(REL).map(([k,[i,t]])=>`<option value="${k}" ${k===relOf(l)?'selected':''}>${i} ${t}</option>`).join('')}</select></div>
   <div class="card"><h3>คำศัพท์</h3><p class="small mute">บรรทัดละ 1 คำ: รัสเซีย | ความหมาย (ไม่ต้องใส่คำอ่านภาษาไทย นักเรียนฟังเสียงจากปุ่ม 🔊) ระบบใช้คำศัพท์นี้สร้างแบบฝึกสะกดคำและข้อสอบคำศัพท์อัตโนมัติ</p><textarea id="e8" class="ru" style="min-height:160px" placeholder="привет | สวัสดี (กันเอง)">${esc(vocabText(l.vocab))}</textarea></div>
   <div class="card"><h3>แบบฝึกหัดประจำบท</h3><details class="small mute"><summary>วิธีเขียนแบบฝึกหัด (กดเพื่อดู)</summary><p>ข้อละ 1 ย่อหน้า เว้นบรรทัดว่างระหว่างข้อ บรรทัดแรกเป็นคำถาม บรรทัดต่อไปเป็นตัวเลือก ใส่ * หน้าตัวเลือกที่ถูก<br>
 บรรทัดที่ขึ้นต้นด้วย # บอกทักษะของข้อถัดไปทั้งหมด: #Лексика и грамматика, #Чтение, #Аудирование, #Письмо, #Говорение<br>
@@ -632,7 +639,7 @@ function viewEditLesson(){
     catch(err){$('#upst').textContent='';toast('อัปโหลดไม่สำเร็จ: '+err.message)}finally{e.target.value=''}};
   const cnt=()=>{const b=parseBank($('#e9').value);$('#bc').textContent='อ่านได้ '+b.length+' ข้อ'+(b.length?' ('+bankStat(b)+')':'')};cnt();$('#e9').oninput=cnt;
   $('#ef').onsubmit=async e=>{e.preventDefault();
-    const o={...l,level:$('#e1').value,order:$('#e2').value===''?1:+$('#e2').value,headword:$('#e3').value.trim(),title:$('#e4').value.trim(),objectives:$('#e5').value,content:$('#e6').value,published:$('#e7').checked,vocab:parseVocab($('#e8').value),bank:parseBank($('#e9').value),updated:Date.now()};
+    const o={...l,level:$('#e1').value,order:$('#e2').value===''?1:+$('#e2').value,headword:$('#e3').value.trim(),title:$('#e4').value.trim(),objectives:$('#e5').value,content:$('#e6').value,release:$('#e7').value,published:$('#e7').value==='all',vocab:parseVocab($('#e8').value),bank:parseBank($('#e9').value),updated:Date.now()};
     try{await put('lessons',o);toast('บันทึกแล้ว');go('lessons')}catch(err){toast('บันทึกไม่สำเร็จ: '+err.message)}};
   app._lid=l.id;
 }
@@ -645,7 +652,7 @@ function vocabQs(v){
     return[m(`คำว่า "${x.ru}" แปลว่าอะไร`,x.th,o.map(y=>y.th)),m(`"${x.th}" ภาษารัสเซียคือคำใด`,x.ru,o.map(y=>y.ru)),{q:`ฟังแล้วพิมพ์คำที่แปลว่า "${x.th}" เป็นอักษรรัสเซีย`,media:'tts:'+x.ru,type:'spell',ans:[x.ru],auto:1}]});
 }
 function viewQuizzes(){
-  const lv=arg||levels()[0],L=lessonsSorted().filter(l=>l.level===lv),ids=new Set(L.map(l=>l.id));
+  const lv=arg||levels()[0],L=lessonsSorted().filter(l=>l.level===lv&&!(me.role!=='admin'&&l.adminOff)),ids=new Set(L.map(l=>l.id));
   app.innerHTML=`<h1>แบบทดสอบระดับ ${esc(lv)}</h1><p class="mute">ระบบสุ่มข้อจากแบบฝึกหัดประจำบท (และคำศัพท์ ถ้าเลือก) และสลับตัวเลือกให้อัตโนมัติ ก่อนเรียนทำได้ 1 ครั้ง หลังเรียนทำใหม่ได้จนกว่าจะได้ ${PASS}%</p>
   ${me.role!=='admin'?`<p class="ann small">กดปุ่ม เปิด/ปิด เพื่อเปิดหรือปิดแบบทดสอบ <b>เฉพาะนักเรียนของ ${esc(me.school||'โรงเรียนของคุณ')}</b> การสร้างแบบทดสอบใหม่ทำได้เฉพาะแอดมิน</p>`:`<form id="qf" class="card"><div class="row"><div><label for="q1">บทเรียน</label><select id="q1">${L.map(l=>`<option value="${esc(l.id)}">${esc(l.level)} บทที่ ${esc(l.order)}: ${esc(l.title)}</option>`).join('')}</select></div>
   <div><label for="q2">ประเภท</label><select id="q2"><option value="pre">ก่อนเรียน (Pre-test)</option><option value="post">หลังเรียน (Post-test)</option><option value="practice">ฝึกหัด (ทำได้ไม่จำกัด)</option><option value="mock">ข้อสอบจำลอง ТРКИ (ทุกข้อตามลำดับ ทำได้ไม่จำกัด)</option></select></div>
@@ -851,6 +858,10 @@ document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.a
 const MAXB=15e6;
 function setAudio(ix,blob,name){if(blob.size>MAXB)return toast('ไฟล์เสียงใหญ่เกิน 15 MB กรุณาอัดให้สั้นลง');
   const r=new FileReader();r.onload=()=>{quizRun.ans[ix]={name,mime:blob.type||'audio/webm',data:String(r.result).split(',')[1]};quizRun.warned=0;const s=$('#rs'+ix);if(s)s.textContent='มีไฟล์เสียงแล้ว: '+name;updCnt()};r.readAsDataURL(blob)}
+document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||t.dataset.rel==null||me.role!=='admin')return;const l=byId('lessons',t.dataset.rel);if(!l)return;
+  const prev=relOf(l),r=t.value;t.disabled=true;
+  try{await put('lessons',{...l,release:r,published:r==='all'});toast(REL[r][0]+' '+l.title+': '+REL[r][1]);render()}
+  catch(err){t.value=prev;toast('บันทึกไม่สำเร็จ: '+err.message)}finally{t.disabled=false}});
 document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||t.dataset.pub==null)return;const l=byId('lessons',t.dataset.pub);if(!l)return;
   t.disabled=true;const lb=t.nextElementSibling;
   try{if(me.role==='admin'){await put('lessons',{...l,published:t.checked});lb.textContent=t.checked?'เผยแพร่':'ฉบับร่าง'}else{upsert('settings',await api('schoolToggle',{kind:'lesson',id:l.id,on:t.checked}));l.published=t.checked;lb.textContent=t.checked?'เปิด':'ปิด'}toast((t.checked?'เผยแพร่ ':'ซ่อน ')+l.title)}
