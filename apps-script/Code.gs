@@ -218,7 +218,14 @@ function api(token, action, p) {
       if (teacher && (p.c === 'lessons' || p.c === 'quizzes')) throw new Error('แก้ไขบทเรียนและแบบทดสอบได้เฉพาะแอดมิน');
       return withLock_(() => {
         const o = p.o;
-        if (p.c === 'lessons') { o.release = release_(o); o.published = o.release === 'all'; }
+        if (p.c === 'lessons') {
+          o.release = release_(o); o.published = o.release === 'all';
+          // แอดมินเปลี่ยนระดับการเปิดบท = เริ่มใหม่ทุกโรงเรียน ล้างการเปิด/ปิดรายโรงเรียนของบทนี้ที่ครูเคยตั้งไว้
+          const old = readAll_('lessons').find(x => x.id === o.id);
+          if (old && release_(old) !== o.release) readAll_('settings').forEach(st => {
+            if (String(st.id).indexOf('sch_') === 0 && st.lessons && st.lessons[o.id] != null) { delete st.lessons[o.id]; put_('settings', st); }
+          });
+        }
         if (p.c === 'users' && teacher) {
           const old = readAll_('users').find(x => x.id === o.id);
           if (old && !ownStudent(old)) throw new Error('แก้ไขได้เฉพาะนักเรียนในโรงเรียนของตัวเอง');
@@ -293,7 +300,8 @@ function applyOv_(school, lessons, quizzes, settings) {
   lessons.forEach(l => {
     const r = release_(l); l.release = r; l.globalPublished = r === 'all';
     if (r === 'off') { l.published = false; l.adminOff = true; off[l.id] = 1; return; }
-    l.published = ov.lessons[l.id] != null ? !!ov.lessons[l.id] : r === 'all';
+    // all = ทุกคนเห็นเสมอ (ครูปิดไม่ได้) · teachers = นักเรียนเห็นเมื่อครูของโรงเรียนเปิดให้
+    l.published = r === 'all' ? true : ov.lessons[l.id] === true;
   });
   quizzes.forEach(q => {
     if (off[q.lessonId]) { q.globalOpen = !!q.open; q.open = false; q.adminOff = true; return; }
@@ -310,6 +318,7 @@ function schoolToggle_(me, p) {
     if (p.kind === 'lesson') {
       const L = readAll_('lessons').find(l => l.id === p.id); if (!L) throw new Error('ไม่พบบทเรียน');
       if (release_(L) === 'off') throw new Error('แอดมินยังไม่เปิดบทเรียนนี้ให้ครู');
+      if (release_(L) === 'all') throw new Error('บทนี้แอดมินเปิดให้นักเรียนทุกโรงเรียนแล้ว ครูเปิดปิดเองไม่ได้');
       rec.lessons[p.id] = on;
     } else if (p.kind === 'quiz') {
       const quizzes = readAll_('quizzes'), q = quizzes.find(x => x.id === p.id);
