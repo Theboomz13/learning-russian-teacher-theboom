@@ -693,23 +693,23 @@ function viewUsers(){
   <div><label for="u_name">ชื่อ-สกุล</label><input id="u_name" required placeholder="เช่น ด.ญ.สมใจ ใจดี"></div></div>
   <div class="row"><div><label for="u_un">ชื่อผู้ใช้ (ใช้เข้าสู่ระบบ)</label><input id="u_un" required autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="เช่น s1001 หรือเลขประจำตัว"></div>
   <div><label for="u_pw">รหัสผ่าน</label><input id="u_pw" placeholder="เว้นว่าง = ระบบสุ่มให้ 6 หลัก"></div></div>
-  <div class="row"><div><label for="u_school">โรงเรียน</label>${adm?`<input id="u_school" list="dl_school" placeholder="เลือกหรือพิมพ์ชื่อโรงเรียน"><datalist id="dl_school">${schools.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`:`<input id="u_school" value="${esc(me.school||'')}" disabled>`}</div>
+  <div class="row"><div><label for="u_school">โรงเรียน</label>${adm?`<input id="u_school" list="dl_school" placeholder="ใส่แค่ชื่อ เช่น กมลาไสย (ไม่ต้องมีคำว่าโรงเรียน)"><datalist id="dl_school">${schools.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`:`<input id="u_school" value="${esc(me.school||'')}" disabled>`}</div>
   <div><label for="u_room">ห้อง</label><input id="u_room" list="dl_room" placeholder="เลือกหรือพิมพ์ เช่น ม.4/1"><datalist id="dl_room">${rooms.map(x=>`<option value="${esc(x)}">`).join('')}${['ม.1','ม.2','ม.3','ม.4','ม.5','ม.6'].filter(x=>!rooms.includes(x)).map(x=>`<option value="${x}">`).join('')}</datalist></div></div>
   <p><button class="pri" data-act="adduser" type="button">เพิ่มผู้ใช้</button></p><div id="u_res"></div></form>
   <details class="card"><summary><b>เพิ่มหลายคนพร้อมกัน (วางจาก Excel)</b></summary><p class="small mute">บรรทัดละ 1 คน คั่นด้วยจุลภาคหรือแท็บ: ชื่อผู้ใช้, ชื่อ-สกุล, โรงเรียน, ห้อง, รหัสผ่าน${adm?', บทบาท (student / teacher / exec / admin ไม่ใส่ = student)':' (โรงเรียนจะเป็นโรงเรียนของคุณเสมอ)'}</p>
-  <textarea id="bu" placeholder="s1001, ด.ญ.ตัวอย่าง ใจดี, โรงเรียนกมลาไสย, ม.4/1, 123456"></textarea><p><button class="pri" data-act="bulk">เพิ่มผู้ใช้</button></p></details>
+  <textarea id="bu" placeholder="s1001, ด.ญ.ตัวอย่าง ใจดี, กมลาไสย, ม.4/1, 123456"></textarea><div id="bu_err"></div><p><button class="pri" data-act="bulk">เพิ่มผู้ใช้</button></p></details>
   <div class="card scroll"><table class="stack"><thead><tr><th>ชื่อผู้ใช้</th><th>ชื่อ</th><th>บทบาท</th><th>โรงเรียน</th><th>ห้อง</th><th>เข้าล่าสุด</th><th></th></tr></thead><tbody>
   ${U.map(u=>`<tr${u.suspended?' style="opacity:.6"':''}><td>${esc(u.username)}${u.suspended?' <span class="pill red">ระงับ</span>':''}</td><td>${esc(u.name)}</td><td>${ROLE[u.role]||esc(u.role)}</td><td>${esc(u.school)}</td><td>${esc(u.room)}</td><td>${fdate(u.lastLogin)}</td><td style="white-space:nowrap">${adm?`<button data-act="edituser" data-arg="${esc(u.id)}" title="แก้ไขชื่อ โรงเรียน ห้อง บทบาท">✏️ แก้ไข</button> `:''}${u.id!==me.id&&(adm||u.role==='student')?`<button data-act="resetpw" data-arg="${esc(u.id)}">ตั้งรหัสใหม่</button>`:''}${u.id!==me.id&&(adm||u.role==='student')?` <button data-act="suspend" data-arg="${esc(u.id)}">${u.suspended?'เปิดใช้งาน':'ระงับ'}</button>`:''}${u.id!==me.id&&adm?` <button class="red" data-act="deluser" data-arg="${esc(u.id)}">ลบ</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function editUser(id){const u=byId('users',id);if(!u)return;window.__ed=id;
   $('#uf h3').textContent='แก้ไขผู้ใช้: '+u.username;$('#u_role').value=u.role;$('#u_name').value=u.name||'';$('#u_un').value=u.username;$('#u_un').disabled=true;
-  $('#u_pw').value='';$('#u_pw').disabled=true;$('#u_pw').placeholder='เปลี่ยนรหัสผ่านใช้ปุ่ม ตั้งรหัสใหม่';$('#u_school').value=u.school||'';$('#u_room').value=u.room||'';
+  $('#u_pw').value='';$('#u_pw').placeholder='เว้นว่าง = ใช้รหัสผ่านเดิม';$('#u_school').value=u.school||'';$('#u_room').value=u.room||'';
   const b=$('[data-act=adduser]');b.textContent='บันทึกการแก้ไข';if(!$('[data-act=canceledit]'))b.insertAdjacentHTML('afterend',' <button type="button" data-act="canceledit">ยกเลิก</button>');
   $('#uf').scrollIntoView({behavior:'smooth'});$('#u_name').focus()}
 async function addOneUser(b){
   const v=id=>$('#'+id).value.trim();const un=v('u_un').toLowerCase(),name=v('u_name');
-  if(window.__ed){const old=byId('users',window.__ed);if(!old||!name)return toast('ใส่ชื่อ-สกุลให้ครบ');b.disabled=true;
-    try{const r=await api('put',{c:'users',o:{...old,name,role:$('#u_role').value,school:v('u_school'),room:v('u_room')}});upsert('users',r);window.__ed=null;render();toast('บันทึกการแก้ไข '+r.username+' แล้ว · โรงเรียน: '+(r.school||'-'))}
+  if(window.__ed){const old=byId('users',window.__ed);if(!old)return;{const e=userRowErr(old.username,name,v('u_school'),v('u_room'),$('#u_role').value,true);if(e)return toast(e)}const npw=v('u_pw');b.disabled=true;
+    try{const r=await api('put',{c:'users',o:{...old,name,role:$('#u_role').value,school:v('u_school'),room:v('u_room')},pw:npw});upsert('users',r);window.__ed=null;render();toast('บันทึกการแก้ไข '+r.username+' แล้ว · โรงเรียน: '+(r.school||'-')+' · ห้อง: '+(r.room||'-')+(npw?' · ตั้งรหัสผ่านใหม่แล้ว':''))}
     finally{b.disabled=false}return}
   if(!un||!name)return toast('ใส่ชื่อ-สกุลและชื่อผู้ใช้ให้ครบ');
   if(S.users.some(u=>u.username===un))return toast('ชื่อผู้ใช้ "'+un+'" มีอยู่แล้ว');
@@ -722,8 +722,21 @@ async function addOneUser(b){
     $('#u_role').value=keep.role;if(me.role==='admin')$('#u_school').value=keep.school;$('#u_room').value=keep.room;$('#u_res').innerHTML=box;$('#u_name').focus()}
   finally{b.disabled=false}
 }
+function userRowErr(un,name,school,room,role,checkSchool){school=String(school||'').trim();room=String(room||'').trim();
+  if(!un)return'ไม่มีชื่อผู้ใช้';if(!name)return'ไม่มีชื่อ-สกุล';
+  if(role&&!['student','teacher','exec','admin'].includes(role))return`บทบาท "${role}" ไม่ถูกต้อง (ใช้ student / teacher / exec / admin)`;
+  if(checkSchool){if(/^(โรงเรียน|ร\.?\s*ร\.)/.test(school))return'ชื่อโรงเรียนไม่ต้องมีคำว่า "โรงเรียน" หรือ "รร." นำหน้า ใส่แค่ชื่อ เช่น กมลาไสย';
+    if(/^(ม|ป|อ)\.?\s*\d|\d\s*\/\s*\d|^\d+$/.test(school))return`ช่องโรงเรียนเป็น "${school}" ซึ่งดูเหมือนห้องเรียน ข้อมูลอาจเลื่อนช่อง`;
+    if(!school&&(!role||role==='student'||role==='teacher'))return'ยังไม่ได้ใส่ชื่อโรงเรียน'}
+  if(/^\d{5,}$/.test(room))return`ช่องห้องเป็นตัวเลข "${room}" ซึ่งดูเหมือนรหัสผ่าน ข้อมูลอาจเลื่อนช่อง`;
+  return''}
 async function bulkAdd(){
-  const rows=$('#bu').value.split('\n').map(r=>r.split(/\t|,/).map(s=>s.trim())).filter(r=>r[0]&&r[1]);
+  const adm=me.role==='admin';
+  const rows=$('#bu').value.split('\n').map(r=>r.split(/\t|,/).map(s=>s.trim())).filter(r=>r.some(Boolean));
+  const bad=rows.map((r,i)=>{const e=userRowErr(r[0],r[1],r[2],r[3],adm?(r[5]||''):'',adm);return e?`<li>บรรทัด ${i+1} (${esc(r.join(', '))}): <b>${esc(e)}</b></li>`:''}).filter(Boolean);
+  const box=$('#bu_err');
+  if(bad.length){box.innerHTML=`<div class="ann" style="border-color:var(--red)"><b>ยังไม่ได้เพิ่มใครเลย</b> พบ ${bad.length} บรรทัดที่ต้องแก้ ลำดับช่องต้องเป็น: ชื่อผู้ใช้, ชื่อ-สกุล, โรงเรียน, ห้อง, รหัสผ่าน${adm?', บทบาท':''}<ul>${bad.join('')}</ul></div>`;return}
+  box.innerHTML='';
   const res=await api('bulkUsers',{rows});res.users.forEach(u=>upsert('users',u));
   toast(`เพิ่ม ${res.added} คน${res.skipped?` ข้าม ${res.skipped} คน (ชื่อผู้ใช้ซ้ำ)`:''}`);render();
 }
@@ -887,7 +900,7 @@ document.addEventListener('click',async e=>{
     case'dellesson':if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='กดอีกครั้งเพื่อยืนยันการลบ';return}await del('lessons',app._lid);go('lessons');break;
     case'toggleq':{const q=byId('quizzes',a);if(me.role!=='admin'){const on=!q.open;upsert('settings',await api('schoolToggle',{kind:'quiz',id:q.id,on}));if(on)S.quizzes.filter(o=>o!==q&&o.lessonId===q.lessonId&&o.kind===q.kind).forEach(o=>o.open=false);q.open=on;toast((on?'เปิด':'ปิด')+'แบบทดสอบสำหรับนักเรียนของ '+(me.school||''));render();break}if(!q.open)for(const o of S.quizzes.filter(o=>o.lessonId===q.lessonId&&o.kind===q.kind&&o.open))await put('quizzes',{...o,open:false});await put('quizzes',{...q,open:!q.open});render();break}
     case'itemq':itemAnalysis(a);break;
-    case'bulk':b.disabled=true;await bulkAdd();break;
+    case'bulk':b.disabled=true;await bulkAdd().finally(()=>b.disabled=false);break;
     case'deluser':if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='ยืนยันลบ';return}await del('users',a);render();break;
     case'resetpw':{const u=byId('users',a);const p=await api('resetpw',{id:a});b.outerHTML=`<b>รหัสใหม่: ${esc(p)}</b>`;toast(`รหัสใหม่ของ ${u.username}: ${p}`);break}
     case'csv':await exportCsv(a);break;

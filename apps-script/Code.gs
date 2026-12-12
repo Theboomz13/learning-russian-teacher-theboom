@@ -124,6 +124,19 @@ function schoolKey_(s) { return String(s || '').normalize('NFC').replace(/\s+/g,
 function sameSchool_(a, b) { const k = schoolKey_(a); return !!k && k === schoolKey_(b); }
 /* ใช้ชื่อโรงเรียนที่มีในระบบอยู่แล้วถ้าตรงกัน เพื่อไม่ให้รายงานแยกเป็นหลายโรงเรียน */
 function canonSchool_(s, users) { s = String(s || '').trim(); if (!s) return ''; const u = (users || []).find(x => x.school && sameSchool_(x.school, s)); return u ? u.school : s; }
+/* ตรวจแถวผู้ใช้ก่อนบันทึก กันข้อมูลเลื่อนช่อง (เช่น ห้องไปอยู่ช่องโรงเรียน รหัสผ่านไปอยู่ช่องห้อง) */
+function userRowErr_(un, name, school, room, role, checkSchool) {
+  school = String(school || '').trim(); room = String(room || '').trim();
+  if (!un) return 'ไม่มีชื่อผู้ใช้'; if (!name) return 'ไม่มีชื่อ-สกุล';
+  if (role && ['student', 'teacher', 'exec', 'admin'].indexOf(role) < 0) return 'บทบาท "' + role + '" ไม่ถูกต้อง';
+  if (checkSchool) {
+    if (/^(โรงเรียน|ร\.?\s*ร\.)/.test(school)) return 'ชื่อโรงเรียนไม่ต้องมีคำว่า "โรงเรียน" หรือ "รร." นำหน้า ใส่แค่ชื่อ เช่น กมลาไสย';
+    if (/^(ม|ป|อ)\.?\s*\d|\d\s*\/\s*\d|^\d+$/.test(school)) return 'ช่องโรงเรียนเป็น "' + school + '" ซึ่งดูเหมือนห้องเรียน ข้อมูลอาจเลื่อนช่อง';
+    if (!school && (!role || role === 'student' || role === 'teacher')) return 'ยังไม่ได้ใส่ชื่อโรงเรียน';
+  }
+  if (/^\d{5,}$/.test(room)) return 'ช่องห้องเป็นตัวเลข "' + room + '" ซึ่งดูเหมือนรหัสผ่าน ข้อมูลอาจเลื่อนช่อง';
+  return '';
+}
 function safeUser_(u) { const o = Object.assign({}, u); delete o.pw; return o; }
 /* โทเคนแบบลงลายมือชื่อ (HMAC): ไม่ต้องเก็บในแคช จึงไม่หลุดเมื่อรีเฟรชหรือปิดเบราว์เซอร์
    รูปแบบ uid.เวลาออก.ลายเซ็น  ลายเซ็นผูกกับรหัสผ่าน เปลี่ยนรหัสผ่านแล้วโทเคนเก่าใช้ไม่ได้ */
@@ -210,7 +223,7 @@ function api(token, action, p) {
           if (old && !ownStudent(old)) throw new Error('แก้ไขได้เฉพาะนักเรียนในโรงเรียนของตัวเอง');
           o.role = 'student'; o.school = me.school; o.suspended = old ? !!old.suspended : false;
         }
-        if (p.c === 'users') { o.username = String(o.username || '').trim().toLowerCase(); const old = readAll_('users').find(x => x.id === o.id); o.pw = old ? old.pw : hash_(o.username, Math.random().toString().slice(2, 8)); if (me.role !== 'admin' && o.role === 'admin') throw new Error('ไม่อนุญาต'); if (admin) o.school = canonSchool_(o.school, readAll_('users').filter(x => x.id !== o.id)); }
+        if (p.c === 'users') { o.username = String(o.username || '').trim().toLowerCase(); const old = readAll_('users').find(x => x.id === o.id); o.pw = old ? old.pw : hash_(o.username, Math.random().toString().slice(2, 8)); if (me.role !== 'admin' && o.role === 'admin') throw new Error('ไม่อนุญาต'); if (admin) { const e = userRowErr_(o.username, String(o.name || '').trim(), o.school, o.room, o.role, true); if (e) throw new Error(e); o.school = canonSchool_(o.school, readAll_('users').filter(x => x.id !== o.id)); if (p.pw) { if (String(p.pw).length < 4) throw new Error('รหัสผ่านอย่างน้อย 4 ตัว'); o.pw = hash_(o.username, String(p.pw)); } } }
         const r = put_(p.c, o); return p.c === 'users' ? safeUser_(r) : r;
       });
     }
@@ -230,12 +243,14 @@ function api(token, action, p) {
       withLock_(() => del_(p.c, p.id)); return true;
     case 'bulkUsers': return withLock_(() => {
       const all = readAll_('users'), have = {}; all.forEach(u => have[u.username] = 1);
-      const add = [];
-      (p.rows || []).forEach(r => {
+      const add = [], bad = [];
+      (p.rows || []).forEach((r, i) => {
+        const e = userRowErr_(String(r[0] || '').trim(), String(r[1] || '').trim(), r[2], r[3], admin ? (r[5] || '') : '', admin); if (e) { bad.push('บรรทัด ' + (i + 1) + ': ' + e); return; }
         const un = String(r[0] || '').trim().toLowerCase(); if (!un || !r[1] || have[un]) return; have[un] = 1;
         const role = !admin ? 'student' : (['teacher', 'exec', 'admin'].indexOf(r[5]) >= 0 ? r[5] : 'student');
         add.push({ username: un, name: String(r[1]).trim(), school: admin ? canonSchool_(r[2], all.concat(add)) : me.school, room: String(r[3] || '').trim(), role: role, pw: hash_(un, String(r[4] || un)), created: Date.now() });
       });
+      if (bad.length) throw new Error('ยังไม่ได้เพิ่มใครเลย กรุณาแก้ก่อน\n' + bad.join('\n'));
       putMany_('users', add, { lessons: {}, users: {} });
       return { added: add.length, skipped: (p.rows || []).length - add.length, users: add.map(safeUser_) };
     });
