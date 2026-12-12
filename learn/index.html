@@ -576,7 +576,19 @@ async function bulkAdd(){
 }
 
 /* ---------- grading (Письмо, Говорение) ---------- */
-const RUBRIC={write:'เกณฑ์แนะนำ 5 คะแนน: ทำตามโจทย์ครบ 2 · ไวยากรณ์ถูกต้อง 1 · คำศัพท์เหมาะสม 1 · สะกดถูกต้อง 1',speak:'เกณฑ์แนะนำ 5 คะแนน: ทำตามโจทย์ครบ 2 · ไวยากรณ์ถูกต้อง 1 · คำศัพท์เหมาะสม 1 · การออกเสียงและความคล่อง 1'};
+const RUBRIC={write:[['ภารกิจการสื่อสาร',['ตอบครบทุกประเด็น ยาวตามกำหนด','ขาด 1 ประเด็น','ขาด 2 ประเด็นหรือสั้นมาก','ไม่ตรงโจทย์']],
+ ['การเรียบเรียง',['มีขึ้นต้น ลงท้าย คำเชื่อมครบ','ลำดับดี คำเชื่อมน้อย','ประโยคแยกส่วน','อ่านไม่เข้าใจ']],
+ ['ไวยากรณ์',['ผิดไม่เกิน 2 จุด','ผิด 3–5 จุด','ผิดมากแต่ยังเข้าใจ','ผิดจนไม่เข้าใจ']],
+ ['คำศัพท์ การสะกด และมารยาทการเขียน',['หลากหลาย สะกดถูก ใช้คำขึ้นต้น/ลงท้ายจดหมายถูก','ซ้ำบ้าง สะกดผิดเล็กน้อย','คำจำกัด สะกดผิดบ่อย','ใช้คำผิดความหมาย']]],
+ speak:[['ภารกิจการสื่อสาร',['ตอบ/เริ่มบทสนทนาได้ครบ เป็นประโยคเต็ม','ขาด 1 สถานการณ์','ตอบสั้น ๆ แค่ Да/Нет บ่อย','สื่อสารไม่ได้']],
+ ['ความคล่องและการโต้ตอบ',['ตอบทันที ถามกลับได้','หยุดคิดบ้าง','หยุดนาน ต้องช่วย','ตอบไม่ได้']],
+ ['ไวยากรณ์และคำศัพท์',['ผิดเล็กน้อย คำหลากหลาย','ผิดบางจุด คำเพียงพอ','ผิดบ่อย คำจำกัด','ผิดจนไม่เข้าใจ']],
+ ['การออกเสียงและทำนองเสียง (ИК)',['ลงน้ำหนักและทำนองคำถามถูก','ผิดบ้าง','ผิดบ่อยแต่เข้าใจ','ฟังไม่เข้าใจ']]]};
+const LV=['4 ดีมาก','3 ดี','2 พอใช้','1 ต้องปรับปรุง'];
+function rubricHtml(type,aid,i){const R=RUBRIC[type]||RUBRIC.write;
+  return`<details class="small" open><summary>เกณฑ์ให้คะแนน 4 ระดับ (เลือกระดับแต่ละด้าน ระบบคำนวณคะแนนให้ แก้เองได้)</summary><table class="stack"><thead><tr><th>ด้าน</th><th>ระดับ</th></tr></thead><tbody>${R.map((c,k)=>`<tr><td>${esc(c[0])}</td><td><select data-rb="${i}" data-rk="${k}" aria-label="${esc(c[0])}"><option value="">– เลือก –</option>${c[1].map((d,j)=>`<option value="${4-j}">${LV[j]}: ${esc(d)}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></details>`}
+function rubricScore(card,i,max){const v=[...card.querySelectorAll(`[data-rb="${i}"]`)].map(x=>+x.value||0);if(v.some(x=>!x))return null;
+  return{lv:v,score:Math.round(v.reduce((a,b)=>a+b,0)/(4*v.length)*max*2)/2}}
 function viewGrade(){
   const P=S.attempts.filter(a=>a.pending).sort((x,y)=>x.endedAt-y.endedAt);
   app.innerHTML=`<h1>ตรวจงานเขียนและงานพูด</h1><p class="mute">${P.length?`รอตรวจ ${P.length} ชุด เรียงจากที่ส่งก่อน`:'ไม่มีงานรอตรวจ'}</p>
@@ -584,7 +596,7 @@ function viewGrade(){
     return`<div class="card" data-gid="${esc(a.id)}"><h3>${esc(u?.name||'?')} <span class="mute small">${esc(u?.school||'')} ${esc(u?.room||'')}</span></h3><p class="small mute">${esc(l?.level||'')} · ${esc(l?.title||'')} · แบบทดสอบ${KIND[a.kind]} · ส่งเมื่อ ${fdate(a.endedAt)} · ข้อเลือกตอบได้ ${a.auto??a.score} คะแนน</p>
     ${q.items.map((it,i)=>{if(!isOpen(it))return'';const x=a.answers[i];return`<div style="border-top:1px solid var(--line);padding-top:10px;margin-top:10px"><div class="skill ru">${esc(skillName(it.skill))}</div><b class="ru">${esc(it.q)}</b>
       <div style="margin:8px 0">${it.type==='speak'?(x&&x.fileId?`<div class="vid" style="aspect-ratio:auto;height:120px"><iframe src="https:\/\/drive.google.com/file/d/${esc(x.fileId)}/preview" title="เสียงนักเรียน"></iframe></div>`:'<span class="mute">ไม่ได้ส่งไฟล์เสียง</span>'):`<div class="passage ru" style="white-space:pre-wrap">${esc(x||'(ไม่ได้ตอบ)')}</div>`}</div>
-      <p class="small mute">${RUBRIC[it.type]}</p><div class="row"><div style="flex:0 1 140px"><label for="g${esc(a.id)}_${i}">คะแนน (เต็ม ${itemMax(it)})</label><input id="g${esc(a.id)}_${i}" type="number" min="0" max="${itemMax(it)}" step="0.5" data-gi="${i}"></div><div><label for="f${esc(a.id)}_${i}">ความเห็นถึงนักเรียน (ไม่บังคับ)</label><input id="f${esc(a.id)}_${i}" data-fi="${i}"></div></div></div>`}).join('')}
+      ${rubricHtml(it.type,a.id,i)}<div class="row"><div style="flex:0 1 140px"><label for="g${esc(a.id)}_${i}">คะแนน (เต็ม ${itemMax(it)})</label><input id="g${esc(a.id)}_${i}" type="number" min="0" max="${itemMax(it)}" step="0.5" data-gi="${i}"></div><div><label for="f${esc(a.id)}_${i}">ความเห็นถึงนักเรียน (ไม่บังคับ)</label><input id="f${esc(a.id)}_${i}" data-fi="${i}"></div></div></div>`}).join('')}
     <p><button class="pri" data-act="savegrade" data-arg="${esc(a.id)}">บันทึกคะแนน</button></p></div>`}).join('')}${P.length>30?'<p class="mute">แสดง 30 ชุดแรก ตรวจเสร็จแล้วชุดถัดไปจะขึ้นมา</p>':''}`;
 }
 function skillScores(a){const q=byId('quizzes',a.quizId),r={};if(!q||a.pending)return r;
@@ -663,6 +675,7 @@ const MAXB=15e6;
 function setAudio(ix,blob,name){if(blob.size>MAXB)return toast('ไฟล์เสียงใหญ่เกิน 15 MB กรุณาอัดให้สั้นลง');
   const r=new FileReader();r.onload=()=>{quizRun.ans[ix]={name,mime:blob.type||'audio/webm',data:String(r.result).split(',')[1]};quizRun.warned=0;const s=$('#rs'+ix);if(s)s.textContent='มีไฟล์เสียงแล้ว: '+name;updCnt()};r.readAsDataURL(blob)}
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.rec!=null&&quizRun&&t.files[0])setAudio(+t.dataset.rec,t.files[0],t.files[0].name)});
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.rb==null)return;const card=t.closest('[data-gid]'),i=t.dataset.rb,g=card&&card.querySelector(`[data-gi="${i}"]`);if(!g)return;const r=rubricScore(card,i,+g.max||5);if(r)g.value=r.score});
 let rec=null;
 async function recAudio(ix,btn){
   if(rec){rec.stop();return}
@@ -709,7 +722,7 @@ document.addEventListener('click',async e=>{
     case'rec':await recAudio(+a,b);break;
     case'savegrade':{const card=b.closest('[data-gid]'),sc={},fb={};let miss=0;
       card.querySelectorAll('[data-gi]').forEach(x=>{if(x.value==='')miss++;else sc[x.dataset.gi]=+x.value});
-      card.querySelectorAll('[data-fi]').forEach(x=>{if(x.value.trim())fb[x.dataset.fi]=x.value.trim()});
+      card.querySelectorAll('[data-fi]').forEach(x=>{const i=x.dataset.fi,g=card.querySelector(`[data-gi="${i}"]`),r=g&&rubricScore(card,i,+g.max||5),t=(r?`เกณฑ์ ${r.lv.join('-')}`:'')+(r&&x.value.trim()?' · ':'')+x.value.trim();if(t)fb[i]=t});
       if(miss)return toast('ใส่คะแนนให้ครบทุกข้อก่อนบันทึก');b.disabled=true;
       upsert('attempts',await api('grade',{id:a,scores:sc,feedback:fb}));toast('บันทึกคะแนนแล้ว');render();break}
     case'import':{let d;try{d=JSON.parse($('#imp').value)}catch(err){return toast('รูปแบบข้อมูลไม่ถูกต้อง ตรวจว่าคัดลอกมาครบทั้งไฟล์')}
