@@ -143,6 +143,7 @@ function session_(token) {
   if (!at || Date.now() - at > SESSION_DAYS * 864e5) throw bad();
   const u = readAll_('users').find(x => x.id === uid);
   if (!u || sign_(uid + '.' + parts[1] + '.' + String(u.pw || '').slice(0, 16)) !== parts[2]) throw bad();
+  if (u.suspended) throw new Error('บัญชีนี้ถูกระงับการใช้งาน กรุณาติดต่อผู้ดูแลระบบ');
   return u;
 }
 function needsSetup() { return readAll_('users').length === 0; }
@@ -159,6 +160,7 @@ function login(username, password) {
   const un = String(username).trim().toLowerCase();
   const u = readAll_('users').find(x => String(x.username || '').toLowerCase() === un && x.pw === hash_(x.username, password));
   if (!u) throw new Error('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
+  if (u.suspended) throw new Error('บัญชีนี้ถูกระงับการใช้งาน กรุณาติดต่อผู้ดูแลระบบ');
   u.lastLogin = Date.now();
   withLock_(() => put_('users', u));
   return makeToken_(u);
@@ -195,19 +197,27 @@ function api(token, action, p) {
     case 'put': {
       if (['lessons', 'quizzes', 'settings', 'users'].indexOf(p.c) < 0) throw new Error('ไม่อนุญาต');
       if (teacher && p.c === 'settings' && (p.o || {}).id !== 'ann_' + me.school) throw new Error('การตั้งค่านี้แก้ได้เฉพาะแอดมิน');
+      if (teacher && (p.c === 'lessons' || p.c === 'quizzes')) throw new Error('แก้ไขบทเรียนและแบบทดสอบได้เฉพาะแอดมิน');
       return withLock_(() => {
         const o = p.o;
         if (p.c === 'users' && teacher) {
           const old = readAll_('users').find(x => x.id === o.id);
           if (old && !ownStudent(old)) throw new Error('แก้ไขได้เฉพาะนักเรียนในโรงเรียนของตัวเอง');
-          o.role = 'student'; o.school = me.school;
+          o.role = 'student'; o.school = me.school; o.suspended = old ? !!old.suspended : false;
         }
         if (p.c === 'users') { o.username = String(o.username || '').trim().toLowerCase(); const old = readAll_('users').find(x => x.id === o.id); o.pw = old ? old.pw : hash_(o.username, Math.random().toString().slice(2, 8)); if (me.role !== 'admin' && o.role === 'admin') throw new Error('ไม่อนุญาต'); }
         const r = put_(p.c, o); return p.c === 'users' ? safeUser_(r) : r;
       });
     }
     case 'uploadMedia': return uploadMedia_(me, p);
+    case 'suspend': return withLock_(() => {
+      if (!admin) throw new Error('ระงับบัญชีได้เฉพาะแอดมิน (เจ้าของระบบ)');
+      if (p.id === me.id) throw new Error('ระงับบัญชีตัวเองไม่ได้');
+      const u = readAll_('users').find(x => x.id === p.id); if (!u) throw new Error('ไม่พบผู้ใช้');
+      u.suspended = !!p.on; u.suspendedAt = p.on ? Date.now() : null; put_('users', u); return safeUser_(u);
+    });
     case 'del':
+      if (!admin) throw new Error('ลบได้เฉพาะแอดมิน (เจ้าของระบบ)');
       if (['lessons', 'quizzes', 'users'].indexOf(p.c) < 0) throw new Error('ไม่อนุญาต');
       if (p.c === 'users' && p.id === me.id) throw new Error('ลบบัญชีตัวเองไม่ได้');
       if (p.c === 'users' && !ownStudent(readAll_('users').find(x => x.id === p.id))) throw new Error('ลบได้เฉพาะนักเรียนในโรงเรียนของตัวเอง');
