@@ -146,8 +146,8 @@ const f1=x=>x==null?'–':(Math.round(x*10)/10).toFixed(1);
 const fdate=t=>t?new Date(t).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'}):'–';
 const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2600)};
 const ROLE={admin:'ครู/แอดมิน',teacher:'ครู',exec:'ผู้บริหาร',student:'นักเรียน'};
-const KIND={pre:'ก่อนเรียน',post:'หลังเรียน',practice:'ฝึกหัด'};
-const PASS=75;
+const KIND={pre:'ก่อนเรียน',post:'หลังเรียน',practice:'ฝึกหัด',mock:'ข้อสอบจำลอง ТРКИ'};
+const PASS=75,MOCK_PASS=66;
 const SKILLS=[['lex','Лексика и грамматика','คำศัพท์และไวยากรณ์'],['read','Чтение','การอ่าน'],['listen','Аудирование','การฟัง'],['write','Письмо','การเขียน'],['speak','Говорение','การพูด']];
 const SK_ORDER=Object.fromEntries(SKILLS.map((s,i)=>[s[0],i]));
 const skillName=k=>{const s=SKILLS.find(x=>x[0]===(k||'lex'));return s?s[1]+' · '+s[2]:k};
@@ -417,7 +417,7 @@ function viewStudentLessons(){
     const ok=done(me.id,l.id),b=best(me.id,l.id,'post');
     return`<div class="card"><span class="pill">${esc(l.level)} · บทที่ ${esc(l.order)}</span> ${ok?'<span class="pill ok">ผ่านแล้ว</span>':''}
     <div class="head ru" style="font-size:40px">${esc(l.headword||'')}</div><h3>${esc(l.title)}</h3>
-    <p class="small mute">หลังเรียนสูงสุด: ${b==null?'ยังไม่ได้ทำ':b+'%'}</p><button class="pri" data-go="lesson" data-arg="${esc(l.id)}">เข้าเรียน</button></div>`}).join('')||'<p>ยังไม่มีบทเรียน</p>'}</div>`;
+    <p class="small mute">${l.order>100?(l.order===101?'ข้อสอบจำลอง ทำได้ไม่จำกัดครั้ง':'คู่มืออ้างอิง'):'หลังเรียนสูงสุด: '+(b==null?'ยังไม่ได้ทำ':b+'%')}</p><button class="pri" data-go="lesson" data-arg="${esc(l.id)}">เข้าเรียน</button></div>`}).join('')||'<p>ยังไม่มีบทเรียน</p>'}</div>`;
 }
 function quizBtn(l,kind){
   const q=openQuiz(l.id,kind);if(!q)return'';
@@ -425,13 +425,14 @@ function quizBtn(l,kind){
   if(kind!=='practice'&&T.some(x=>x.pending))return`<span class="pill">${KIND[kind]}: ส่งแล้ว รอครูตรวจ</span>`;
   if(kind==='pre'&&first(me.id,l.id,'pre')!=null)return`<span class="pill">ก่อนเรียน: ได้ ${first(me.id,l.id,'pre')}%</span>`;
   if(kind==='post'&&b!=null&&b>=PASS)return`<span class="pill ok">หลังเรียน: ผ่านแล้ว ${b}%</span>`;
+  if(kind==='mock')return`<button class="pri" data-go="take" data-arg="${esc(q.id)}">${b!=null?`ทำข้อสอบจำลองอีกครั้ง (ครั้งก่อน ${b}%)`:`ทำข้อสอบจำลอง ТРКИ ครบ 5 ทักษะ (${q.items.length} ข้อ)`}</button>`;
   const again=kind==='post'&&b!=null;
   return`<button class="${kind==='pre'?'':'pri'}" data-go="take" data-arg="${esc(q.id)}">${again?`ทำแบบทดสอบหลังเรียนอีกครั้ง (ครั้งก่อน ${b}%)`:`ทำแบบทดสอบ${KIND[kind]} (${q.items.length} ข้อ)`}</button>`;
 }
 function viewStudentTests(){
   const lv=arg||levels()[0],L=lessonsSorted().filter(l=>l.published&&l.level===lv);
   app.innerHTML=`<h1>แบบทดสอบระดับ ${esc(lv)}</h1><p class="mute">แบบทดสอบก่อนเรียนทำได้ 1 ครั้ง แบบทดสอบหลังเรียนต้องได้ ${PASS}% ขึ้นไปจึงผ่าน ถ้ายังไม่ผ่านทำใหม่ได้</p>
-  ${L.map(l=>{const btns=['pre','practice','post'].map(k=>quizBtn(l,k)).join('');return`<div class="card"><span class="pill">${esc(l.level)} · บทที่ ${esc(l.order)}</span> ${done(me.id,l.id)?'<span class="pill ok">ผ่านบทนี้แล้ว</span>':''}<h3 style="margin-top:8px">${esc(l.title)}</h3><div class="row">${btns||'<span class="mute small">ครูยังไม่เปิดแบบทดสอบของบทนี้</span>'}</div></div>`}).join('')||'<p>ยังไม่มีบทเรียนในระดับนี้</p>'}`;
+  ${L.map(l=>{const btns=['pre','practice','post','mock'].map(k=>quizBtn(l,k)).join('');return`<div class="card"><span class="pill">${esc(l.level)} · บทที่ ${esc(l.order)}</span> ${done(me.id,l.id)?'<span class="pill ok">ผ่านบทนี้แล้ว</span>':''}<h3 style="margin-top:8px">${esc(l.title)}</h3><div class="row">${btns||'<span class="mute small">ครูยังไม่เปิดแบบทดสอบของบทนี้</span>'}</div></div>`}).join('')||'<p>ยังไม่มีบทเรียนในระดับนี้</p>'}`;
 }
 function viewLesson(){
   const l=byId('lessons',arg);if(!l)return go('lessons');
@@ -446,14 +447,14 @@ function viewLesson(){
   <h2>ฝึกสะกดคำ</h2><div class="card" id="sp"><p class="small mute">กด 🔊 ฟังเสียง ดูความหมาย แล้วพิมพ์คำเป็นอักษรรัสเซียด้วยตัวเอง (ใช้แป้นพิมพ์ภาษารัสเซีย) จากนั้นกด "ตรวจคำตอบ" ฝึกซ้ำได้ไม่จำกัด ไม่นับคะแนน</p>
   ${l.vocab.map((v,i)=>`<div class="row" style="margin:6px 0;align-items:center"><button data-act="say" data-arg="${esc(v.ru)}" aria-label="ฟังเสียงคำที่ ${i+1}">🔊</button><span style="min-width:160px">${esc(v.th)}</span><input class="ru" data-sp="${i}" style="max-width:240px" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="พิมพ์คำว่า ${esc(v.th)} เป็นภาษารัสเซีย"><span id="spr${i}" class="small"></span></div>`).join('')}
   <p class="row"><button class="pri" data-act="spcheck" data-arg="${esc(l.id)}">ตรวจคำตอบ</button><button data-act="spclear">ล้างแล้วฝึกใหม่</button><span id="sps" class="small mute"></span></p></div>`:''}
-  ${me.role==='student'?`<div class="card row">${quizBtn(l,'pre')}${quizBtn(l,'practice')}${quizBtn(l,'post')}</div>`:`<p><button data-go="edit" data-arg="${esc(l.id)}">แก้ไขบทเรียน</button></p>`}`;
+  ${me.role==='student'?`<div class="card row">${quizBtn(l,'pre')}${quizBtn(l,'practice')}${quizBtn(l,'post')}${quizBtn(l,'mock')}</div>`:`<p><button data-go="edit" data-arg="${esc(l.id)}">แก้ไขบทเรียน</button></p>`}`;
 }
 function viewTake(){
   const q=byId('quizzes',arg);if(!q)return go('lessons');
   if(!quizRun||quizRun.qid!==q.id)quizRun={qid:q.id,ans:Array(q.items.length).fill(null),start:Date.now(),order:q.items.map((_,i)=>i)};
   const l=byId('lessons',q.lessonId);
   app.innerHTML=`<span class="pill red">แบบทดสอบ${KIND[q.kind]}</span><h1>${esc(l?.title||'')}</h1><p class="mute">${q.items.length} ข้อ · ข้อเลือกตอบให้เลือกคำตอบที่ถูกต้องที่สุด ข้อสะกดคำให้พิมพ์เป็นอักษรรัสเซีย ข้อเขียนและข้อพูดครูจะเป็นผู้ตรวจ</p>
-  ${quizRun.order.map((ix,n)=>{const it=q.items[ix],an=quizRun.ans[ix];return`<div class="card"><div class="skill ru">${esc(skillName(it.skill))}</div>${it.passage?`<div class="passage ru">${richText(it.passage)}</div>`:''}${it.media?mediaHtml(it.media):''}<h3>${n+1}. <span class="ru">${esc(it.q)}</span></h3>${
+  ${quizRun.order.map((ix,n)=>{const it=q.items[ix],an=quizRun.ans[ix],pv=n?q.items[quizRun.order[n-1]]:null;return`${q.kind==='mock'&&(!pv||pv.skill!==it.skill)?`<h2 class="ru">${esc(skillName(it.skill))}</h2>${it.skill==='listen'?'<p class="small mute">ฟังได้ 2 ครั้งเหมือนสอบจริง ข้อที่ไม่มีเสียงใหม่ให้ตอบจากเสียงข้อก่อนหน้า</p>':it.skill==='read'?'<p class="small mute">ข้อที่ไม่มีข้อความใหม่ให้ตอบจากข้อความข้อก่อนหน้า</p>':''}`:''}<div class="card"><div class="skill ru">${esc(skillName(it.skill))}</div>${it.passage?`<div class="passage ru">${richText(it.passage)}</div>`:''}${it.media?mediaHtml(it.media):''}<h3>${n+1}. <span class="ru">${esc(it.q)}</span></h3>${
     it.type==='spell'?`<input class="ru" data-ans="${ix}" value="${esc(an||'')}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="คำตอบข้อ ${n+1}" placeholder="พิมพ์เป็นอักษรรัสเซีย"><p class="small" style="color:var(--red)" id="lt${ix}">${hasLatin(an)?'มีตัวอักษรอังกฤษปนอยู่ ให้เปลี่ยนแป้นพิมพ์เป็นภาษารัสเซีย':''}</p>`:
     it.type==='write'?`<textarea class="ru" data-ans="${ix}" aria-label="คำตอบข้อ ${n+1}" placeholder="พิมพ์คำตอบเป็นภาษารัสเซีย">${esc(an||'')}</textarea>`:
     it.type==='speak'?`<div class="row"><button data-act="rec" data-arg="${ix}">● อัดเสียงในหน้านี้</button><label class="btn" style="margin:0;font-weight:400">เลือกไฟล์เสียง<input type="file" accept="audio/*" capture data-rec="${ix}" style="display:none"></label></div><p class="small mute" id="rs${ix}">${an?'มีไฟล์เสียงแล้ว: '+esc(an.name):'อัดเสียงตอบด้วยภาษารัสเซีย (ไม่เกิน 2 นาที) ถ้าอัดในหน้านี้ไม่ได้ ให้อัดด้วยแอปอัดเสียงของโทรศัพท์แล้วกดเลือกไฟล์'}</p>`:
@@ -475,15 +476,15 @@ function viewResult(){
   const needSurvey=q.kind==='post'&&!S.surveys.some(s=>s.uid===me.id&&s.lessonId===q.lessonId);
   const openRes=(it,i)=>{const x=a.answers[i];const ans=it.type==='speak'?(x?'ส่งไฟล์เสียงแล้ว':'ไม่ได้ส่งไฟล์เสียง'):`<span class="ru" style="white-space:pre-wrap">${esc(x||'–')}</span>`;
     return`ตอบ: ${ans} ${a.pending?'<span class="pill">รอครูตรวจ</span>':`<span class="pill ok">ได้ ${(a.openScores||[])[i]??0}/${itemMax(it)}</span>`}${!a.pending&&a.feedback&&a.feedback[i]?`<br>ความเห็นครู: ${esc(a.feedback[i])}`:''}`};
-  app.innerHTML=a.pending?`<h1>ส่งคำตอบแล้ว</h1><p><span class="pill">รอครูตรวจข้อเขียนและข้อพูด</span> · ส่วนที่ระบบตรวจแล้วได้ ${a.auto??a.score} คะแนน คะแนนเต็มทั้งชุด ${a.total}</p>`:`<h1>ได้ ${a.score}/${a.total} คะแนน (${p}%)</h1>
-  <p>${q.kind==='pre'?'<span class="pill">คะแนนก่อนเรียน</span>':p>=PASS?'<span class="pill ok">ผ่านเกณฑ์</span>':'<span class="pill red">ยังไม่ผ่านเกณฑ์ '+PASS+'%</span>'} ${q.kind==='post'&&pre!=null?` · ก่อนเรียนได้ ${pre}% พัฒนาขึ้น ${p-pre} จุด`:''}</p>
+  app.innerHTML=a.pending?`<h1>ส่งคำตอบแล้ว</h1><p><span class="pill">รอครูตรวจข้อเขียนและข้อพูด</span> · ส่วนที่ระบบตรวจแล้วได้ ${a.auto??a.score} คะแนน คะแนนเต็มทั้งชุด ${a.total}</p>${q.kind==='mock'?'<p class="mute">เมื่อครูตรวจเสร็จ หน้านี้จะแสดงคะแนนแยก 5 ทักษะเทียบเกณฑ์ผ่าน '+MOCK_PASS+'%</p>':''}`:`<h1>ได้ ${a.score}/${a.total} คะแนน (${p}%)</h1>
+  ${q.kind==='mock'?mockTable(a):''}<p>${q.kind==='mock'?'':q.kind==='pre'?'<span class="pill">คะแนนก่อนเรียน</span>':p>=PASS?'<span class="pill ok">ผ่านเกณฑ์</span>':'<span class="pill red">ยังไม่ผ่านเกณฑ์ '+PASS+'%</span>'} ${q.kind==='post'&&pre!=null?` · ก่อนเรียนได้ ${pre}% พัฒนาขึ้น ${p-pre} จุด`:''}</p>
   ${q.items.map((it,i)=>`<div class="card small"><div class="skill ru">${esc(skillName(it.skill))}</div><b>${i+1}. <span class="ru">${esc(it.q)}</span></b><br>${isOpen(it)?openRes(it,i):`ตอบ: <span class="ru">${esc((it.type==='spell'?a.answers[i]:it.c[a.answers[i]])??'–')}</span> ${isRight(it,a.answers[i])?'<span class="pill ok">ถูก</span>':`<span class="pill red">ผิด</span> เฉลย: <span class="ru">${esc(it.type==='spell'?(it.ans||[])[0]:it.c[it.a])}</span>`}`}</div>`).join('')}
   ${needSurvey?`<h2>แบบประเมินความพึงพอใจ</h2><div class="card" id="sv">${surveyItems().map((t,i)=>`<div style="margin:10px 0"><div>${i+1}. ${esc(t)}</div><div class="likert">${[5,4,3,2,1].map(v=>`<button data-act="lk" data-arg="${i}:${v}">${v}</button>`).join('')}</div></div>`).join('')}<p class="small mute">5 = มากที่สุด, 1 = น้อยที่สุด</p><button class="pri" data-act="sendsv">ส่งแบบประเมิน</button></div>`:''}
   <p class="row">${q.kind==='post'&&!a.pending&&p<PASS&&q.open?`<button class="pri" data-go="take" data-arg="${esc(q.id)}">ทบทวนแล้วทำแบบทดสอบหลังเรียนอีกครั้ง</button>`:''}<button data-go="lesson" data-arg="${esc(q.lessonId)}">กลับไปบทเรียน</button></p>`;
   app._lk=Array(surveyItems().length).fill(null);app._lid=q.lessonId;
 }
 function viewMyScore(){
-  const L=lessonsSorted().filter(l=>l.published);
+  const L=lessonsSorted().filter(l=>l.published&&l.order<100);
   app.innerHTML=`<h1>คะแนนของฉัน</h1><div class="card"><table class="stack"><thead><tr><th>บทเรียน</th><th class="n">ก่อนเรียน</th><th class="n">หลังเรียน (สูงสุด)</th><th class="n">พัฒนาการ</th><th>สถานะ</th></tr></thead><tbody>
   ${L.map(l=>{const a=first(me.id,l.id,'pre'),b=best(me.id,l.id,'post');return`<tr><td>${esc(l.title)}</td><td class="n">${a??'–'}${a!=null?'%':''}</td><td class="n">${b??'–'}${b!=null?'%':''}</td><td class="n">${a!=null&&b!=null?(b-a>0?'+':'')+(b-a):'–'}</td><td>${done(me.id,l.id)?'<span class="pill ok">ผ่าน</span>':'<span class="pill">กำลังเรียน</span>'}</td></tr>`}).join('')}</tbody></table></div>
   <h2>ประวัติการทำแบบทดสอบ</h2><div class="card"><table class="stack"><thead><tr><th>วันที่</th><th>บทเรียน</th><th>ประเภท</th><th class="n">คะแนน</th></tr></thead><tbody>${myAttempts().sort((a,b)=>b.endedAt-a.endedAt).map(a=>`<tr><td>${fdate(a.endedAt)}</td><td>${esc(byId('lessons',a.lessonId)?.title||'')}</td><td>${KIND[a.kind]}</td><td class="n">${a.score}/${a.total}</td></tr>`).join('')}</tbody></table></div>`;
@@ -578,7 +579,7 @@ function viewQuizzes(){
   const lv=arg||levels()[0],L=lessonsSorted().filter(l=>l.level===lv),ids=new Set(L.map(l=>l.id));
   app.innerHTML=`<h1>แบบทดสอบระดับ ${esc(lv)}</h1><p class="mute">ระบบสุ่มข้อจากแบบฝึกหัดประจำบท (และคำศัพท์ ถ้าเลือก) และสลับตัวเลือกให้อัตโนมัติ ก่อนเรียนทำได้ 1 ครั้ง หลังเรียนทำใหม่ได้จนกว่าจะได้ ${PASS}%</p>
   <form id="qf" class="card"><div class="row"><div><label for="q1">บทเรียน</label><select id="q1">${L.map(l=>`<option value="${esc(l.id)}">${esc(l.level)} บทที่ ${esc(l.order)}: ${esc(l.title)}</option>`).join('')}</select></div>
-  <div><label for="q2">ประเภท</label><select id="q2"><option value="pre">ก่อนเรียน (Pre-test)</option><option value="post">หลังเรียน (Post-test)</option><option value="practice">ฝึกหัด (ทำได้ไม่จำกัด)</option></select></div>
+  <div><label for="q2">ประเภท</label><select id="q2"><option value="pre">ก่อนเรียน (Pre-test)</option><option value="post">หลังเรียน (Post-test)</option><option value="practice">ฝึกหัด (ทำได้ไม่จำกัด)</option><option value="mock">ข้อสอบจำลอง ТРКИ (ทุกข้อตามลำดับ ทำได้ไม่จำกัด)</option></select></div>
   <div><label for="q3">จำนวนข้อ</label><input id="q3" type="number" min="1" value="10"></div></div>
   <label>ทักษะที่ใช้ออกข้อสอบ (ตามมาตรฐาน ТРКИ)</label><div class="row" style="gap:4px 16px">${SKILLS.map(([k,ru,th])=>`<label style="flex:0 0 auto;font-weight:400;margin:0"><input type="checkbox" class="qs" value="${k}" style="width:auto" checked> <span class="ru">${ru}</span> (${th})</label>`).join('')}</div>
   <label><input type="checkbox" id="q5" style="width:auto" checked> เพิ่มข้อสอบคำศัพท์ที่ระบบสร้างเอง</label>
@@ -586,11 +587,13 @@ function viewQuizzes(){
   <p><button class="pri">สร้างและเปิดใช้</button></p><p class="small mute" id="qi"></p></form>
   <h2>แบบทดสอบระดับ ${esc(lv)} ทั้งหมด</h2><div class="card"><table class="stack"><thead><tr><th>บทเรียน</th><th>ประเภท</th><th class="n">ข้อ</th><th class="n">ผู้ทำ</th><th>สร้างเมื่อ</th><th>สถานะ</th><th></th></tr></thead><tbody>
   ${S.quizzes.filter(q=>ids.has(q.lessonId)).sort((a,b)=>b.created-a.created).map(q=>`<tr><td>${esc(byId('lessons',q.lessonId)?.title||'(ลบแล้ว)')}</td><td>${KIND[q.kind]}</td><td class="n">${q.items.length}</td><td class="n">${new Set(S.attempts.filter(a=>a.quizId===q.id).map(a=>a.uid)).size}</td><td>${fdate(q.created)}</td><td>${q.open?'<span class="pill ok">เปิด</span>':'<span class="pill">ปิด</span>'}</td><td><button data-act="toggleq" data-arg="${esc(q.id)}">${q.open?'ปิด':'เปิด'}</button>${me.role==='admin'?` <button data-act="itemq" data-arg="${esc(q.id)}">วิเคราะห์ข้อสอบ</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7">ยังไม่มีแบบทดสอบ</td></tr>'}</tbody></table></div><div id="ia"></div>`;
-  const info=()=>{const l=byId('lessons',$('#q1').value);if(!l)return;$('#qi').textContent=`แบบฝึกหัด ${(l.bank||[]).length} ข้อ${(l.bank||[]).length?' ('+bankStat(l.bank)+')':''} · ข้อคำศัพท์อัตโนมัติ ${vocabQs(l.vocab||[]).length} ข้อ`};info();$('#q1').onchange=info;
+  const info=()=>{const l=byId('lessons',$('#q1').value);if(!l)return;$('#qi').textContent=`แบบฝึกหัด ${(l.bank||[]).length} ข้อ${(l.bank||[]).length?' ('+bankStat(l.bank)+')':''} · ข้อคำศัพท์อัตโนมัติ ${vocabQs(l.vocab||[]).length} ข้อ`};info();$('#q1').onchange=()=>{info();const l=byId('lessons',$('#q1').value);if(l&&l.order>100&&(l.bank||[]).length)$('#q2').value='mock'};
   $('#qf').onsubmit=async e=>{e.preventDefault();
     const l=byId('lessons',$('#q1').value);if(!l)return toast('ยังไม่มีบทเรียนในระดับนี้');const kind=$('#q2').value,n=+$('#q3').value||10;
     let items;const pre=openQuiz(l.id,'pre');
-    if(kind==='post'&&$('#q6').checked&&pre)items=pre.items.map(it=>{if(isOpen(it)||it.type==='spell'||!it.c)return{...it};const c=shuffle(it.c);return{...it,c,a:c.indexOf(it.c[it.a])}});
+    if(l.order>100&&kind!=='mock')return toast('บทนี้เป็นข้อสอบจำลอง ให้เลือกประเภท "ข้อสอบจำลอง ТРКИ"');
+    if(kind==='mock'){if(!(l.bank||[]).length)return toast('บทนี้ยังไม่มีแบบฝึกหัด');items=l.bank.map(it=>{const o={...it,skill:it.skill||'lex',type:it.type||'mc'};if(o.type==='mc'){o.c=shuffle(it.c);o.a=o.c.indexOf(it.c[it.a])}return o})}
+    else if(kind==='post'&&$('#q6').checked&&pre)items=pre.items.map(it=>{if(isOpen(it)||it.type==='spell'||!it.c)return{...it};const c=shuffle(it.c);return{...it,c,a:c.indexOf(it.c[it.a])}});
     else{const on=new Set([...document.querySelectorAll('.qs:checked')].map(x=>x.value));
       const pool=[...(l.bank||[]),...($('#q5').checked&&on.has('lex')?vocabQs(l.vocab||[]).map(x=>({...x,skill:'lex',type:x.type||'mc'})):[])].filter(x=>on.has(x.skill||'lex'));
       if(!pool.length)return toast('ไม่มีแบบฝึกหัดในทักษะที่เลือก');
@@ -673,11 +676,21 @@ function viewGrade(){
 function skillScores(a){const q=byId('quizzes',a.quizId),r={};if(!q||a.pending)return r;
   q.items.forEach((it,i)=>{const k=it.skill||'lex',m=itemMax(it),e=isOpen(it)?((a.openScores||[])[i]||0):(isRight(it,a.answers[i])?1:0);r[k]=r[k]||[0,0];r[k][0]+=e;r[k][1]+=m});return r}
 
+function mockTable(a){const r=skillScores(a),rows=SKILLS.filter(([k])=>r[k]);if(!rows.length)return'';const ok=rows.every(([k])=>pct(r[k][0],r[k][1])>=MOCK_PASS);
+  return`<div class="card"><h3>ผลรายทักษะเทียบเกณฑ์ ТРКИ (ผ่านเมื่อได้ ${MOCK_PASS}% ขึ้นไปทุกทักษะ)</h3><table class="stack"><thead><tr><th>ทักษะ</th><th class="n">คะแนน</th><th class="n">ร้อยละ</th><th>ผล</th></tr></thead><tbody>${rows.map(([k,ru,th])=>{const v=pct(r[k][0],r[k][1]);return`<tr><td><span class="ru">${ru}</span> · ${th}</td><td class="n">${r[k][0]}/${r[k][1]}</td><td class="n">${v}%</td><td>${v>=MOCK_PASS?'<span class="pill ok">ผ่าน</span>':'<span class="pill red">ต่ำกว่าเกณฑ์</span>'}</td></tr>`}).join('')}</tbody></table>
+  <p>${ok?'<span class="pill ok">ผ่านทุกทักษะ พร้อมสอบจริง</span>':'<span class="pill red">ยังไม่ผ่านทุกทักษะ</span> ทบทวนบทเรียนในทักษะที่ต่ำกว่าเกณฑ์ แล้วทำข้อสอบจำลองอีกครั้ง'}</p></div>`}
+function mockReport(st){const ids=new Set(st.map(u=>u.id));
+  const out=levels().map(lv=>{const M=lessonsSorted().filter(l=>l.level===lv&&l.order>100);if(!M.length)return'';const lids=new Set(M.map(l=>l.id));
+    const last={};S.attempts.filter(a=>a.kind==='mock'&&!a.pending&&ids.has(a.uid)&&lids.has(a.lessonId)).forEach(a=>{if(!last[a.uid]||a.endedAt>last[a.uid].endedAt)last[a.uid]=a});
+    const R=Object.values(last).map(skillScores);if(!R.length)return'';let all=0;const sum={},pass={};
+    R.forEach(r=>{let ok=true;for(const k in r){const v=pct(r[k][0],r[k][1]);(sum[k]=sum[k]||[]).push(v);pass[k]=(pass[k]||0)+(v>=MOCK_PASS?1:0);if(v<MOCK_PASS)ok=false}if(ok)all++});
+    return`<h3>ระดับ ${esc(lv)} · ทำแล้ว ${R.length} คน · ผ่านทุกทักษะ ${all} คน (${pct(all,R.length)}%)</h3><table class="stack"><thead><tr><th>ทักษะ</th><th class="n">เฉลี่ย (%)</th><th class="n">ผ่าน ${MOCK_PASS}%</th></tr></thead><tbody>${SKILLS.filter(([k])=>sum[k]).map(([k,ru,th])=>`<tr><td><span class="ru">${ru}</span> · ${th}</td><td class="n">${f1(avg(sum[k]))}</td><td class="n">${pass[k]}/${sum[k].length}</td></tr>`).join('')}</tbody></table>`}).join('');
+  return out?`<h2>ข้อสอบจำลอง ТРКИ (ผลครั้งล่าสุดของแต่ละคน)</h2><div class="card scroll">${out}<p class="small mute">เกณฑ์ ТРКИ: ต้องได้อย่างน้อย ${MOCK_PASS}% ในทุกทักษะ ไม่รวมงานที่รอครูตรวจ</p></div>`:''}
 /* ---------- reports ---------- */
 let rf={school:'',room:''};
 function reportData(){
   const st=S.users.filter(u=>u.role==='student'&&(!rf.school||u.school===rf.school)&&(!rf.room||u.room===rf.room));
-  const ids=new Set(st.map(u=>u.id)),A=S.attempts.filter(a=>ids.has(a.uid)),L=lessonsSorted().filter(l=>l.published);
+  const ids=new Set(st.map(u=>u.id)),A=S.attempts.filter(a=>ids.has(a.uid)),L=lessonsSorted().filter(l=>l.published&&l.order<100);
   return{st,ids,A,L};
 }
 function viewReport(){
@@ -701,9 +714,10 @@ function viewReport(){
   ${me.role==='admin'?`<div class="ann"><b>ข้อมูลเพื่อการวิจัย</b> <span class="small mute">(แสดงเฉพาะแอดมิน)</span></div>
   <h2>รายบทเรียน</h2><div class="card scroll"><table class="stack"><thead><tr><th>บทเรียน</th><th class="n">เข้าเรียน</th><th class="n">ก่อนเรียน x̄ (S.D.)</th><th class="n">หลังเรียน x̄ (S.D.)</th><th class="n">ผ่านเกณฑ์</th></tr></thead><tbody>
   ${L.map(l=>{const a=st.map(u=>first(u.id,l.id,'pre')).filter(x=>x!=null),b=st.map(u=>best(u.id,l.id,'post')).filter(x=>x!=null);return`<tr><td>${esc(l.level)} · ${esc(l.title)}</td><td class="n">${st.filter(u=>viewed(u.id,l.id)).length}</td><td class="n">${f1(avg(a))} (${f1(sd(a))})</td><td class="n">${f1(avg(b))} (${f1(sd(b))})</td><td class="n">${st.filter(u=>done(u.id,l.id)).length}/${st.length}</td></tr>`}).join('')}</tbody></table></div>
-  <h2>ผลตามทักษะ ТРКИ</h2><div class="card scroll"><table class="stack"><thead><tr><th>ทักษะ</th><th class="n">ก่อนเรียน (%)</th><th class="n">หลังเรียน (%)</th><th class="n">พัฒนาการ</th></tr></thead><tbody>${(()=>{const sum={pre:{},post:{}};A.forEach(a=>{if(a.kind==='practice')return;const r=skillScores(a);for(const k in r){const t=sum[a.kind][k]=sum[a.kind][k]||[0,0];t[0]+=r[k][0];t[1]+=r[k][1]}});
+  <h2>ผลตามทักษะ ТРКИ</h2><div class="card scroll"><table class="stack"><thead><tr><th>ทักษะ</th><th class="n">ก่อนเรียน (%)</th><th class="n">หลังเรียน (%)</th><th class="n">พัฒนาการ</th></tr></thead><tbody>${(()=>{const sum={pre:{},post:{}};A.forEach(a=>{if(!sum[a.kind])return;const r=skillScores(a);for(const k in r){const t=sum[a.kind][k]=sum[a.kind][k]||[0,0];t[0]+=r[k][0];t[1]+=r[k][1]}});
     return SKILLS.map(([k,ru,th])=>{const a=sum.pre[k],b=sum.post[k];if(!a&&!b)return'';const pa=a?a[0]/a[1]*100:null,pb=b?b[0]/b[1]*100:null;return`<tr><td><span class="ru">${ru}</span> · ${th}</td><td class="n">${f1(pa)}</td><td class="n">${f1(pb)}</td><td class="n">${pa!=null&&pb!=null?(pb-pa>0?'+':'')+f1(pb-pa):'–'}</td></tr>`}).join('')||'<tr><td colspan="4">ยังไม่มีข้อมูล</td></tr>'})()}</tbody></table><p class="small mute">คิดจากคะแนนรวมของทุกข้อในทักษะนั้น ไม่รวมงานที่รอครูตรวจ</p></div>
   <h2>ความพึงพอใจ (${sv.length} คน)</h2><div class="card"><table class="stack"><thead><tr><th>รายการ</th><th class="n">x̄</th><th class="n">S.D.</th><th>ระดับ</th></tr></thead><tbody>${surveyItems().map((t,i)=>{const v=sv.map(s=>s.r[i]).filter(x=>x!=null),m=avg(v);return`<tr><td>${esc(t)}</td><td class="n">${m==null?'–':m.toFixed(2)}</td><td class="n">${sd(v)==null?'–':sd(v).toFixed(2)}</td><td>${m==null?'–':m>=4.51?'มากที่สุด':m>=3.51?'มาก':m>=2.51?'ปานกลาง':m>=1.51?'น้อย':'น้อยที่สุด'}</td></tr>`}).join('')}</tbody></table></div>`:''}
+  ${mockReport(st)}
   <h2>รายนักเรียน</h2><div class="card scroll"><table class="stack"><thead><tr><th>ชื่อ</th><th>โรงเรียน</th><th>ห้อง</th><th>ความก้าวหน้า</th><th class="n">หลังเรียนเฉลี่ย</th><th>เข้าล่าสุด</th></tr></thead><tbody>
   ${st.slice(0,300).map(u=>{const d=L.filter(l=>done(u.id,l.id)).length,b=L.map(l=>best(u.id,l.id,'post')).filter(x=>x!=null);return`<tr><td>${esc(u.name)}</td><td>${esc(u.school)}</td><td>${esc(u.room)}</td><td><div class="bar"><i style="width:${pct(d,L.length)}%"></i></div><span class="small">${d}/${L.length} บท</span></td><td class="n">${f1(avg(b))}</td><td>${fdate(u.lastLogin)}</td></tr>`}).join('')}</tbody></table>${st.length>300?'<p class="small mute">แสดง 300 คนแรก ใช้ตัวกรองหรือส่งออกเป็น Sheets เพื่อดูทั้งหมด</p>':''}</div><div id="ex"></div>`;
   $('#r1').onchange=e=>{rf={school:e.target.value,room:''};render()};$('#r2').onchange=e=>{rf.room=e.target.value;render()};
