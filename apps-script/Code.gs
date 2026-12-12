@@ -181,6 +181,7 @@ function api(token, action, p) {
     });
     case 'submit': return submit_(me, p);
     case 'survey': return withLock_(() => put_('surveys', { uid: me.id, lessonId: p.lessonId, r: p.r, at: Date.now() }));
+    case 'media': return getMedia_(p.id);
     case 'mypw':
       if (String(p.pw || '').length < 4) throw new Error('รหัสผ่านอย่างน้อย 4 ตัว');
       me.pw = hash_(me.username, p.pw); withLock_(() => put_('users', me)); return makeToken_(me);
@@ -205,6 +206,7 @@ function api(token, action, p) {
         const r = put_(p.c, o); return p.c === 'users' ? safeUser_(r) : r;
       });
     }
+    case 'uploadMedia': return uploadMedia_(me, p);
     case 'del':
       if (['lessons', 'quizzes', 'users'].indexOf(p.c) < 0) throw new Error('ไม่อนุญาต');
       if (p.c === 'users' && p.id === me.id) throw new Error('ลบบัญชีตัวเองไม่ได้');
@@ -287,6 +289,34 @@ function audioFolder_() {
   props.setProperty('audioFolder', f.getId());
   return f;
 }
+/** โฟลเดอร์เก็บไฟล์เสียงเจ้าของภาษาที่ครูแทรกในบทเรียน */
+function mediaFolder_() {
+  const props = PropertiesService.getScriptProperties(), id = props.getProperty('mediaFolder');
+  if (id) { try { return DriveApp.getFolderById(id); } catch (e) { } }
+  const f = DriveApp.createFolder('ระบบเรียนรัสเซีย_ไฟล์เสียงบทเรียน');
+  props.setProperty('mediaFolder', f.getId());
+  return f;
+}
+function uploadMedia_(me, p) {
+  if (!p || !p.data) throw new Error('ไม่พบไฟล์');
+  if (String(p.data).length > 21e6) throw new Error('ไฟล์เสียงใหญ่เกิน 15 MB');
+  const mime = String(p.mime || 'audio/mpeg').slice(0, 60);
+  if (!/^audio\//.test(mime)) throw new Error('รองรับเฉพาะไฟล์เสียง');
+  const name = String(p.name || 'audio').replace(/[\\/:*?"<>|]/g, '_').slice(0, 80);
+  const file = mediaFolder_().createFile(Utilities.newBlob(Utilities.base64Decode(p.data), mime, name));
+  file.setDescription('อัปโหลดโดย ' + me.username + ' ' + new Date().toISOString());
+  return { id: file.getId(), name: name };
+}
+function getMedia_(id) {
+  const folder = mediaFolder_();
+  let file;
+  try { file = DriveApp.getFileById(String(id)); } catch (e) { throw new Error('ไม่พบไฟล์เสียง'); }
+  const parents = file.getParents(); let ok = false;
+  while (parents.hasNext()) if (parents.next().getId() === folder.getId()) ok = true;
+  if (!ok) throw new Error('ไม่อนุญาตให้เปิดไฟล์นี้');
+  const blob = file.getBlob();
+  return { mime: blob.getContentType() || 'audio/mpeg', data: Utilities.base64Encode(blob.getBytes()) };
+}
 function saveAudio_(me, q, i, x) {
   if (!x || !x.data) return null;
   if (String(x.data).length > 21e6) throw new Error('ไฟล์เสียงใหญ่เกินไป');
@@ -343,6 +373,7 @@ function exportSheet_(name, rows) {
 function setupSheets() {
   COLS.forEach(sheet_);
   audioFolder_(); // ขอสิทธิ์ Google Drive สำหรับเก็บไฟล์เสียงนักเรียน
+  mediaFolder_(); // โฟลเดอร์ไฟล์เสียงเจ้าของภาษาในบทเรียน
 }
 /** เติมคอลัมน์อ่านง่ายของทุกแผ่นงานใหม่ (หลังแก้ชื่อบทเรียนหรือข้อมูลผู้ใช้) */
 function rebuildReadable() {
