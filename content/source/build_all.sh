@@ -8,3 +8,5 @@ python3 mock_add.py
 python3 build_b1.py >/dev/null && python3 transform.py /tmp/c2/B1.json dlg_b1 >/dev/null
 python3 vocab_merge_b1.py
 python3 sprav_b1.py
+python3 build_b2.py >/dev/null && python3 transform.py /tmp/c2/B2.json dlg_b2 >/dev/null
+python3 sprav_b2.py
