@@ -14,3 +14,6 @@ python3 sprav_b2.py
 python3 build_c1.py >/dev/null && python3 transform.py /tmp/c2/C1.json dlg_c1 >/dev/null
 python3 vocab_merge_c1.py
 python3 sprav_c1.py
+python3 build_c2.py >/dev/null && python3 transform.py /tmp/c2/C2.json dlg_c2 >/dev/null
+python3 vocab_merge_c2.py
+python3 sprav_c2.py
